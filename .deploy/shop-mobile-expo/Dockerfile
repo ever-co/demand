@@ -11,7 +11,6 @@
 FROM node:26-alpine AS build
 
 LABEL maintainer="ever@ever.co"
-LABEL org.opencontainers.image.source=https://github.com/ever-co/ever-demand
 
 ENV CI=true
 
@@ -78,6 +77,7 @@ ENV EXPO_PUBLIC_PRODUCTION=$EXPO_PUBLIC_PRODUCTION \
 RUN pnpm --filter @ever-platform/shop-mobile-expo build
 
 FROM nginx:alpine AS production
+LABEL org.opencontainers.image.source=https://github.com/ever-co/demand
 
 COPY .deploy/shop-mobile-expo/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /srv/ever/packages/shop-mobile-expo/dist /usr/share/nginx/html

@@ -17,7 +17,6 @@ ARG PNPM_VERSION
 ARG VERDACCIO_REGISTRY=""
 
 LABEL maintainer="ever@ever.co"
-LABEL org.opencontainers.image.source=https://github.com/ever-co/ever-demand
 
 ENV CI=true
 # husky (root "prepare" script) is a no-op in the image
@@ -43,6 +42,7 @@ ENV IS_DOCKER=true
 RUN pnpm --filter @ever-platform/admin-web-angular build
 
 FROM nginx:alpine AS production
+LABEL org.opencontainers.image.source=https://github.com/ever-co/demand
 
 WORKDIR /srv/ever
 

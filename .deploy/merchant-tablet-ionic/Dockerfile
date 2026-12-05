@@ -7,7 +7,6 @@
 FROM node:26-alpine AS build
 
 LABEL maintainer="ever@ever.co"
-LABEL org.opencontainers.image.source=https://github.com/ever-co/ever-demand
 
 ENV CI=true
 # husky (root `prepare` script) has nothing to do in an image
@@ -72,6 +71,7 @@ ENV IS_DOCKER=true
 RUN pnpm --filter @ever-platform/merchant-tablet-ionic build
 
 FROM nginx:alpine AS production
+LABEL org.opencontainers.image.source=https://github.com/ever-co/demand
 
 WORKDIR /srv/ever
 

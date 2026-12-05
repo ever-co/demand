@@ -47,7 +47,6 @@ ARG UNLEASH_METRICS_INTERVAL
 FROM node:26-alpine AS build
 
 LABEL maintainer="ever@ever.co"
-LABEL org.opencontainers.image.source=https://github.com/ever-co/ever-demand
 
 ENV CI=true
 
@@ -98,6 +97,7 @@ RUN pnpm install --frozen-lockfile --prod --ignore-scripts --filter "@ever-platf
 
 # ---- production ----
 FROM node:26-alpine AS production
+LABEL org.opencontainers.image.source=https://github.com/ever-co/demand
 
 # openssl: the API generates a self-signed certificate for HTTPS (HTTPSPORT)
 # when none is mounted at HTTPS_CERT_PATH / HTTPS_KEY_PATH

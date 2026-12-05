@@ -7,7 +7,6 @@
 FROM node:26-alpine AS build
 
 LABEL maintainer="ever@ever.co"
-LABEL org.opencontainers.image.source=https://github.com/ever-co/ever-demand
 
 # Settings baked into the generated environment.ts (scripts/env.ts). All of them are public:
 # the app runs in the browser.
@@ -91,6 +90,7 @@ RUN SERVICES_ENDPOINT="${SERVICES_ENDPOINT:-http://localhost:5500}" \
 	pnpm --filter @ever-platform/shop-mobile-ionic run build:prod
 
 FROM nginx:alpine AS production
+LABEL org.opencontainers.image.source=https://github.com/ever-co/demand
 
 WORKDIR /srv/ever
 
