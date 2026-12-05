@@ -12,7 +12,6 @@ ARG NODE_IMAGE=node:26-alpine
 FROM ${NODE_IMAGE} AS build
 
 LABEL maintainer="ever@ever.co"
-LABEL org.opencontainers.image.source=https://github.com/ever-co/demand
 
 ENV CI=true
 # husky (the root "prepare" script) has no git hooks to install in an image
@@ -78,6 +77,7 @@ RUN DEFAULT_LATITUDE="${DEFAULT_LATITUDE}" DEFAULT_LONGITUDE="${DEFAULT_LONGITUD
 	pnpm --filter @ever-platform/shop-web-angular run build
 
 FROM nginx:alpine AS production
+LABEL org.opencontainers.image.source=https://github.com/ever-co/demand
 
 WORKDIR /srv/ever
 
