@@ -17,7 +17,7 @@ ARG PNPM_VERSION
 ARG VERDACCIO_REGISTRY=""
 
 LABEL maintainer="ever@ever.co"
-LABEL org.opencontainers.image.source=https://github.com/ever-co/ever-demand
+LABEL org.opencontainers.image.source=https://github.com/ever-co/demand
 
 ENV CI=true
 # husky (root "prepare" script) is a no-op in the image

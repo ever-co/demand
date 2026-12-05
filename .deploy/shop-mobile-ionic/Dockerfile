@@ -7,7 +7,7 @@
 FROM node:26-alpine AS build
 
 LABEL maintainer="ever@ever.co"
-LABEL org.opencontainers.image.source=https://github.com/ever-co/ever-demand
+LABEL org.opencontainers.image.source=https://github.com/ever-co/demand
 
 # Settings baked into the generated environment.ts (scripts/env.ts). All of them are public:
 # the app runs in the browser.

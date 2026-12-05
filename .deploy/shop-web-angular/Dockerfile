@@ -12,7 +12,7 @@ ARG NODE_IMAGE=node:26-alpine
 FROM ${NODE_IMAGE} AS build
 
 LABEL maintainer="ever@ever.co"
-LABEL org.opencontainers.image.source=https://github.com/ever-co/ever-demand
+LABEL org.opencontainers.image.source=https://github.com/ever-co/demand
 
 ENV CI=true
 # husky (the root "prepare" script) has no git hooks to install in an image
