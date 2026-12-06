@@ -261,7 +261,7 @@ You can also view a full list of our [contributors tracked by Github](https://gi
 
 ## ⭐ Star History
 
-[![Star History Chart](https://stats-github.ever.co/svg?repos=ever-co/demand&type=Date)](https://stats-github.ever.co/#ever-co/demand&Date)
+[![Star History Chart](https://stats-github.ever.co/svg?repos=ever-co/ever-demand&type=Date)](https://stats-github.ever.co/#ever-co/ever-demand&Date)
 
 ## ❤️ Powered By
 
