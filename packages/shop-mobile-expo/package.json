@@ -6,10 +6,10 @@
 	"homepage": "https://ever.co/",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/ever-co/ever-demand.git"
+		"url": "https://github.com/ever-co/demand.git"
 	},
 	"bugs": {
-		"url": "https://github.com/ever-co/ever-demand/issues"
+		"url": "https://github.com/ever-co/demand/issues"
 	},
 	"private": true,
 	"author": {

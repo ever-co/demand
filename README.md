@@ -1,14 +1,14 @@
 # Open Commerce Platform
 
-[![Gitpod Ready-to-Code](https://img.shields.io/badge/Gitpod-Ready--to--Code-blue?logo=gitpod)](https://gitpod.io/#https://github.com/ever-co/ever-demand)
+[![Gitpod Ready-to-Code](https://img.shields.io/badge/Gitpod-Ready--to--Code-blue?logo=gitpod)](https://gitpod.io/#https://github.com/ever-co/demand)
 [![Join the community on Spectrum](https://withspectrum.github.io/badge/badge.svg)](https://spectrum.chat/ever)
 [![Gitter](https://badges.gitter.im/JoinChat.svg)](https://gitter.im/ever-co/ever?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge)
 [![Get help on Codementor](https://cdn.codementor.io/badges/get_help_github.svg)](https://www.codementor.io/evereq?utm_source=github&utm_medium=button&utm_term=evereq&utm_campaign=github)
 
 ## 💡 What's New
 
-- 🔥🔥🔥 we just released [Ever Works](https://github.com/ever-works/ever-works) - An open agentic runtime that autonomously researches, ships, and maintains entire businesses, 24/7. Please grab it now from <https://github.com/ever-works/ever-works> and make it ⭐⭐⭐ on GitHub!
-- if you like Ever Demand, you should also check [Ever Gauzy](https://github.com/ever-co/ever-gauzy) - Open Business Management Platform (ERP/CRM/HRM/ATS/PM). Please check <https://github.com/ever-co/ever-gauzy> and make it ⭐ on GitHub!
+- 🔥🔥🔥 we just released [Ever Works](https://github.com/ever-co/works) - An open agentic runtime that autonomously researches, ships, and maintains entire businesses, 24/7. Please grab it now from <https://github.com/ever-co/works> and make it ⭐⭐⭐ on GitHub!
+- if you like Ever Demand, you should also check [Ever Gauzy](https://github.com/ever-co/gauzy) - Open Business Management Platform (ERP/CRM/HRM/ATS/PM). Please check <https://github.com/ever-co/gauzy> and make it ⭐ on GitHub!
 
 ## 🌟 What is it
 
@@ -35,8 +35,8 @@ You are welcome to check more information about the platform at our official web
 
 ## Video Intros
 
-- Introduction of both Ever Demand and Ever Gauzy platforms - [view video](https://www.loom.com/share/ff9a9b1fa3a849cca5cf68a6d502443b) (~30 min) or [download](https://media.githubusercontent.com/media/ever-co/ever-demand-docs/master/docs/assets/videos/EverDemandAndGauzyIntro.mp4)
-- Introduction to Ever Demand Mobile Shop customer experience (UX) - [view video](https://www.loom.com/share/488f774e6b6d4ee88107443ce4522f1f) (~30 min) or [download](https://media.githubusercontent.com/media/ever-co/ever-demand-docs/master/docs/assets/videos/EverDemandMobileShopIntro.mp4)
+- Introduction of both Ever Demand and Ever Gauzy platforms - [view video](https://www.loom.com/share/ff9a9b1fa3a849cca5cf68a6d502443b) (~30 min) or [download](https://media.githubusercontent.com/media/ever-co/demand-docs/master/docs/assets/videos/EverDemandAndGauzyIntro.mp4)
+- Introduction to Ever Demand Mobile Shop customer experience (UX) - [view video](https://www.loom.com/share/488f774e6b6d4ee88107443ce4522f1f) (~30 min) or [download](https://media.githubusercontent.com/media/ever-co/demand-docs/master/docs/assets/videos/EverDemandMobileShopIntro.mp4)
 
 ## ✨ Features
 
@@ -93,7 +93,7 @@ Expect _lots_ of changes and some :bug: and please be nice! :stuck_out_tongue_wi
 
 ## 📄 Documentation
 
-Please refer to our official [Platform Documentation](https://docs.ever.co) and to our [Wiki](https://github.com/ever-co/ever-demand/wiki) (WIP).
+Please refer to our official [Platform Documentation](https://docs.ever.co) and to our [Wiki](https://github.com/ever-co/demand/wiki) (WIP).
 
 For a quick overview of each project in the Platform (Server, Admin, Shops, etc.), you can search for the README.md file in the root of the project's folders. For example, see [./backend/api/README.md](backend/api/README.md) for Server (Backend) related overview.
 
@@ -103,14 +103,14 @@ For a quick overview of each project in the Platform (Server, Admin, Shops, etc.
 
 ## 🚀 Getting Started
 
-We follow [Gitflow Workflow](https://nvie.com/posts/a-successful-git-branching-model), so the [`develop` branch](https://github.com/ever-co/ever-demand/tree/develop) may be in an unstable or even broken state during development. Please use [releases](https://github.com/ever-co/ever/releases) or [`master` branch](https://github.com/ever-co/ever-demand/tree/master) instead of the `develop` branch in order to get more stable code.
+We follow [Gitflow Workflow](https://nvie.com/posts/a-successful-git-branching-model), so the [`develop` branch](https://github.com/ever-co/demand/tree/develop) may be in an unstable or even broken state during development. Please use [releases](https://github.com/ever-co/ever/releases) or [`master` branch](https://github.com/ever-co/demand/tree/master) instead of the `develop` branch in order to get more stable code.
 
 ### Clone Repo
 
 Clone the Ever Platform Git repo:
 
 ```
-git clone https://github.com/ever-co/ever-demand.git
+git clone https://github.com/ever-co/demand.git
 ```
 
 **IMPORTANT NOTE:**
@@ -156,7 +156,7 @@ The API also has its own e2e suite against a real MongoDB: `pnpm --filter @ever-
 
 ### Database: MongoDB or DocumentDB
 
-The API connects to the database in `DB_URI` (`packages/core/.env`). By default that is MongoDB on `localhost:27017` (`mongodb://localhost/ever_development`); see also the [MongoDB wiki page](https://github.com/ever-co/ever-demand/wiki/MongoDB).
+The API connects to the database in `DB_URI` (`packages/core/.env`). By default that is MongoDB on `localhost:27017` (`mongodb://localhost/ever_development`); see also the [MongoDB wiki page](https://github.com/ever-co/demand/wiki/MongoDB).
 
 Ever Demand also runs on [DocumentDB](https://github.com/documentdb/documentdb), the open-source MongoDB-compatible database built on PostgreSQL (MIT, Linux Foundation). Use it if you would rather operate PostgreSQL than MongoDB. The full API and Playwright e2e suites pass on DocumentDB 1.2 exactly as on MongoDB 8.
 
@@ -170,7 +170,7 @@ Setup, differences and the test results are in [docs/deployment/documentdb.md](d
 
 Every package reads its settings from environment variables; see the `.env.template` file in each package (for the API: `packages/core/.env.template`).
 In production the API requires `JWT_SECRET` and `EXPRESS_SESSION_SECRET` (long random values) and `ADMIN_PASSWORD` for the first admin; keep secrets in a secret store (OpenBao, GitHub secrets, k8s Secrets), never in the repo or the images.
-See also the relevant section in our [documentation](https://github.com/ever-co/ever-demand/wiki/Ever-Platform-Configuration).
+See also the relevant section in our [documentation](https://github.com/ever-co/demand/wiki/Ever-Platform-Configuration).
 
 ### Run Platform Projects
 
@@ -195,7 +195,7 @@ You can use the credentials above to login into Platform Admin App.
 
 ## Metrics
 
-According to [cloc](https://github.com/AlDanial/cloc) project, Ever Platform today has more than 120K lines of TypeScript, GraphQL, HTML / CSS and other code files. You can get more details in the relevant section of our [documentation](https://github.com/ever-co/ever-demand/wiki/Metrics).
+According to [cloc](https://github.com/AlDanial/cloc) project, Ever Platform today has more than 120K lines of TypeScript, GraphQL, HTML / CSS and other code files. You can get more details in the relevant section of our [documentation](https://github.com/ever-co/demand/wiki/Metrics).
 
 ## 💌 Contact Us
 
@@ -223,13 +223,13 @@ If you discover any issue regarding security, please disclose the information re
 
 ## 🛡️ License
 
-We support the open-source community. If you're building awesome non-profit/open-source projects, we're happy to help and will provide (subject to [acceptance criteria](https://github.com/ever-co/ever-demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects)) Ever Demand Enterprise edition license and free hosting option! Feel free to contact us at <mailto:ever@ever.co> to make a request. More details are explained in our [Wiki](https://github.com/ever-co/ever-demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects).
+We support the open-source community. If you're building awesome non-profit/open-source projects, we're happy to help and will provide (subject to [acceptance criteria](https://github.com/ever-co/demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects)) Ever Demand Enterprise edition license and free hosting option! Feel free to contact us at <mailto:ever@ever.co> to make a request. More details are explained in our [Wiki](https://github.com/ever-co/demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects).
 
 This software is available under the following licenses:
 
--   [Ever® Demand™ Platform Community Edition](https://github.com/ever-co/ever-demand/blob/master/LICENSE.md#ever-platform-community-edition-license)
--   [Ever® Demand™ Platform Small Business](https://github.com/ever-co/ever-demand/blob/master/LICENSE.md#ever-platform-small-business-license)
--   [Ever® Demand™ Platform Enterprise](https://github.com/ever-co/ever-demand/blob/master/LICENSE.md#ever-platform-enterprise-license)
+-   [Ever® Demand™ Platform Community Edition](https://github.com/ever-co/demand/blob/master/LICENSE.md#ever-platform-community-edition-license)
+-   [Ever® Demand™ Platform Small Business](https://github.com/ever-co/demand/blob/master/LICENSE.md#ever-platform-small-business-license)
+-   [Ever® Demand™ Platform Enterprise](https://github.com/ever-co/demand/blob/master/LICENSE.md#ever-platform-enterprise-license)
 
 #### The default Ever® Demand™ Platform license, without a valid Ever® Demand™ Platform Enterprise or Ever® Demand™ Platform Small Business License agreement, is the Ever® Demand™ Platform Community Edition License.
 
@@ -254,14 +254,14 @@ All other brand and product names are trademarks, registered trademarks, or serv
 
 ## 💪 Thanks to our Contributors
 
-See our contributors list in [CONTRIBUTORS.md](https://github.com/ever-co/ever-demand/blob/develop/.github/CONTRIBUTORS.md).  
-You can also view a full list of our [contributors tracked by Github](https://github.com/ever-co/ever-demand/graphs/contributors).
+See our contributors list in [CONTRIBUTORS.md](https://github.com/ever-co/demand/blob/develop/.github/CONTRIBUTORS.md).  
+You can also view a full list of our [contributors tracked by Github](https://github.com/ever-co/demand/graphs/contributors).
 
-<img src="https://contributors-img.web.app/image?repo=ever-co/ever-demand" />
+<img src="https://contributors-img.web.app/image?repo=ever-co/demand" />
 
 ## ⭐ Star History
 
-[![Star History Chart](https://stats-github.ever.co/svg?repos=ever-co/ever-demand&type=Date)](https://stats-github.ever.co/#ever-co/ever-demand&Date)
+[![Star History Chart](https://stats-github.ever.co/svg?repos=ever-co/demand&type=Date)](https://stats-github.ever.co/#ever-co/demand&Date)
 
 ## ❤️ Powered By
 
@@ -279,19 +279,19 @@ You can also view a full list of our [contributors tracked by Github](https://gi
 
 ![visitors](https://visitor-badge.laobi.icu/badge?page_id=ever-co.ever-platform)
 [![huntr](https://cdn.huntr.dev/huntr_security_badge_mono.svg)](https://huntr.dev)
-[![Circle CI](https://circleci.com/gh/ever-co/ever-demand.svg?style=svg)](https://circleci.com/gh/ever-co/ever-demand)
-[![codecov](https://codecov.io/gh/ever-co/ever-demand/branch/master/graph/badge.svg)](https://codecov.io/gh/ever-co/ever-demand)
+[![Circle CI](https://circleci.com/gh/ever-co/demand.svg?style=svg)](https://circleci.com/gh/ever-co/demand)
+[![codecov](https://codecov.io/gh/ever-co/demand/branch/master/graph/badge.svg)](https://codecov.io/gh/ever-co/demand)
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/ec4b3c9e71ff42919563f1809de4e601)](https://www.codacy.com/gh/ever-co/ever-demand/dashboard?utm_source=github.com&amp;utm_medium=referral&amp;utm_content=ever-co/ever-demand&amp;utm_campaign=Badge_Grade)
 [![DeepScan grade](https://deepscan.io/api/teams/3293/projects/4849/branches/38566/badge/grade.svg)](https://deepscan.io/dashboard#view=project&tid=3293&pid=4849&bid=38566)
-[![Known Vulnerabilities](https://snyk.io/test/github/ever-co/ever-demand/badge.svg)](https://snyk.io/test/github/ever-co/ever-demand)
-[![Total alerts](https://img.shields.io/lgtm/alerts/g/ever-co/ever-demand.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/ever-co/ever-demand/alerts/)
-[![Language grade: JavaScript](https://img.shields.io/lgtm/grade/javascript/g/ever-co/ever-demand.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/ever-co/ever-demand/context:javascript)
+[![Known Vulnerabilities](https://snyk.io/test/github/ever-co/demand/badge.svg)](https://snyk.io/test/github/ever-co/demand)
+[![Total alerts](https://img.shields.io/lgtm/alerts/g/ever-co/demand.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/ever-co/demand/alerts/)
+[![Language grade: JavaScript](https://img.shields.io/lgtm/grade/javascript/g/ever-co/demand.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/ever-co/demand/context:javascript)
 [![FOSSA Status](https://app.fossa.io/api/projects/git%2Bgithub.com%2Fever-co%2Fever-demand.svg?type=shield)](https://app.fossa.io/projects/git%2Bgithub.com%2Fever-co%2Fever-demand?ref=badge_shield)
 [![lerna](https://img.shields.io/badge/maintained%20with-lerna-cc00ff.svg)](https://lernajs.io)
 [![Crowdin](https://badges.crowdin.net/e/581540ddcc7c1cf42a50d0e0a6a3d7f7/localized.svg)](https://ever.crowdin.com/ever)
-![CodeRabbit Pull Request Reviews](https://img.shields.io/coderabbit/prs/github/ever-co/ever-demand?utm_source=oss&utm_medium=github&utm_campaign=ever-co%2Fever-demand&labelColor=171717&color=FF570A&link=https%3A%2F%2Fcoderabbit.ai&label=CodeRabbit+Reviews)
+![CodeRabbit Pull Request Reviews](https://img.shields.io/coderabbit/prs/github/ever-co/demand?utm_source=oss&utm_medium=github&utm_campaign=ever-co%2Fdemand&labelColor=171717&color=FF570A&link=https%3A%2F%2Fcoderabbit.ai&label=CodeRabbit+Reviews)
 
 ## 🔥 P.S.
 
--   If you are running any business or doing freelance, check our new project [Ever Gauzy](https://github.com/ever-co/ever-gauzy) - Open Business Management Platform (ERP/CRM/HRM)
+-   If you are running any business or doing freelance, check our new project [Ever Gauzy](https://github.com/ever-co/gauzy) - Open Business Management Platform (ERP/CRM/HRM)
 -   [We are Hiring: remote TypeScript / NodeJS / NestJS / Angular & React developers](https://github.com/ever-co/jobs#available-positions)

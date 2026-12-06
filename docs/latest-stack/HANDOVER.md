@@ -5,7 +5,7 @@ Keep this file current. Update it after every merge or milestone, then commit an
 
 ## Current state (2026-11-27)
 
-- **Everything is merged and ever-co/ever-demand has 0 open PRs.** develop is `40ec460f`.
+- **Everything is merged and ever-co/demand has 0 open PRs.** develop is `40ec460f`.
 - **Merged PRs:**
   - **#1660:** the latest stack.
   - **#1668:** multi-tenant SaaS: tenants, isolation, signup, Stripe Billing. Design and follow-ups are in
@@ -39,7 +39,7 @@ Keep this file current. Update it after every merge or milestone, then commit an
 Move every package to the newest versions (Node, Nest, GraphQL, Ionic, Angular, ...). The platform must
 behave approximately as before. The Flutter and React Native apps must match the Ionic shop app's
 features. Write plenty of unit and e2e tests and make everything work. Then bring the open PRs on
-ever-co/ever-demand down to zero by merging or closing each one.
+ever-co/demand down to zero by merging or closing each one.
 
 Owner rules from this session:
 - **No PM2** anywhere (license). Run Node the way Ever Gauzy's Docker images do: an `entrypoint.prod.sh`
@@ -137,7 +137,7 @@ Security work (owner request, `76b4ca83`):
 
    Earlier, in the lanes: api, shop-web, shop-mobile, expo and carrier.
 
-4. **PR [ever-co/ever-demand#1660](https://github.com/ever-co/ever-demand/pull/1660) is open** (`feat/latest-stack` → `develop`).
+4. **PR [ever-co/demand#1660](https://github.com/ever-co/demand/pull/1660) is open** (`feat/latest-stack` → `develop`).
    - **Review findings:** the Ever Works AI review, Socket and SonarCloud findings are answered in a PR
      comment. The fixes are in `7c0d749b`: path-traversal guard, SHA-pinned actions, `patches/` in the
      Dockerfiles, `chmod 644`.
@@ -188,7 +188,7 @@ Security work (owner request, `76b4ca83`):
    - Check every `.deploy/*/Dockerfile`: no PM2, no secret ARGs.
 5. **Docs:** README (pnpm, Node 26, how to run each app, no PM2 mention), a summary of the lane notes.
 6. **PR:** `feat/latest-stack` into `develop`. Handle every AI-bot thread (AI-review rule).
-7. **Open PRs on ever-co/ever-demand:** take them to 0. On 2026-11-26 I closed 17, each with a reason:
+7. **Open PRs on ever-co/demand:** take them to 0. On 2026-11-26 I closed 17, each with a reason:
    - the 10 yarn-era dependabot bumps, which the new lockfile versions supersede;
    - Crowdin #1513, already applied;
    - the fork release branches #1291 and #1262;

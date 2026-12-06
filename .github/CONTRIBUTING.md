@@ -4,7 +4,7 @@ We would love for you to contribute to Ever Demand Platform!
 
 ## Got a Question
 
-If you have a questions about how to use Ever Platform it's best to contact us on Slack, Discord or other community chat, see [Contact Us Details](https://github.com/ever-co/ever-demand#contact-us) for more information.
+If you have a questions about how to use Ever Platform it's best to contact us on Slack, Discord or other community chat, see [Contact Us Details](https://github.com/ever-co/demand#contact-us) for more information.
 
 ## Submitting Pull Requests
 
@@ -22,7 +22,7 @@ Note: you only need to do this signing procedure once, either for you or your co
 
 ## Branching
 
-For branching naming / usage see [Branching Strategy and CI Wiki page](https://github.com/ever-co/ever-demand/wiki/Branching-strategy-and-CI)
+For branching naming / usage see [Branching Strategy and CI Wiki page](https://github.com/ever-co/demand/wiki/Branching-strategy-and-CI)
 
 ## Submitting bug reports
 

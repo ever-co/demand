@@ -105,7 +105,7 @@ token-argument checks); plan limits can be exceeded by parallel creates; admin /
 
 ### Still to do
 
-1. PR to `develop`: [ever-co/ever-demand#1668](https://github.com/ever-co/ever-demand/pull/1668). Owner review; CI on GitHub is off (builds run in-cluster).
+1. PR to `develop`: [ever-co/demand#1668](https://github.com/ever-co/demand/pull/1668). Owner review; CI on GitHub is off (builds run in-cluster).
 2. Follow-ups: the admin customer page crash above (develop bug), Stripe Connect (tenants' own card payments), token expiry, email
    verification, custom domains, social login in multi-tenant mode (tenant in the OAuth state), docs of the app env
    (`docs/latest-stack/*.md` still list the env without `TENANT*`).
