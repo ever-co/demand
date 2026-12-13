@@ -4,12 +4,13 @@ import {
 	ElementRef,
 	ViewChild,
 	OnDestroy,
+	ChangeDetectionStrategy,
 } from '@angular/core';
 import {
-	FormControl,
+	AbstractControl,
 	FormGroupDirective,
 	NgForm,
-	FormBuilder,
+	UntypedFormBuilder,
 } from '@angular/forms';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
@@ -25,11 +26,12 @@ import { TranslateService } from '@ngx-translate/core';
 import { MessagePopUpComponent } from 'app/shared/message-pop-up/message-pop-up.component';
 import { UserAuthRouter } from '@modules/client.common.angular2/routers/user-auth-router.service';
 import { Store } from 'app/services/store';
+import { RoutersService } from '@modules/client.common.angular2/lib/router';
 
 /** Error when invalid control is dirty, touched, or submitted. */
 export class MyErrorStateMatcher implements ErrorStateMatcher {
 	isErrorState(
-		control: FormControl | null,
+		control: AbstractControl | null,
 		form: FormGroupDirective | NgForm | null
 	): boolean {
 		const isSubmitted = form && form.submitted;
@@ -43,6 +45,8 @@ export class MyErrorStateMatcher implements ErrorStateMatcher {
 
 // tslint:disable-next-line:max-classes-per-file
 @Component({
+	changeDetection: ChangeDetectionStrategy.Eager,
+	standalone: false,
 	selector: 'login',
 	styleUrls: ['./login.component.scss'],
 	templateUrl: './login.component.html',
@@ -80,13 +84,14 @@ export class LoginComponent implements ToolbarController, OnInit, OnDestroy {
 	constructor(
 		private readonly router: Router,
 		private readonly inviteRequestRouter: InviteRequestRouter,
-		private readonly fb: FormBuilder,
+		private readonly fb: UntypedFormBuilder,
 		protected inviteRouter: InviteRouter,
 		protected userRouter: UserRouter,
 		private translateService: TranslateService,
 		private dialog: MatDialog,
 		private userAuthRouter: UserAuthRouter,
-		private store: Store
+		private store: Store,
+		private routers: RoutersService
 	) {
 		this.addressLoad();
 		this.HTTPS_SERVICES_ENDPOINT = environment.HTTPS_SERVICES_ENDPOINT;
@@ -184,7 +189,7 @@ export class LoginComponent implements ToolbarController, OnInit, OnDestroy {
 	}
 
 	private async register(invite) {
-		const user = await this.userAuthRouter.register({
+		const { user, token } = await this.userAuthRouter.registerWithToken({
 			user: {
 				apartment: invite.apartment,
 				geoLocation: invite.geoLocation,
@@ -192,6 +197,9 @@ export class LoginComponent implements ToolbarController, OnInit, OnDestroy {
 		});
 
 		this.store.userId = user.id;
+		this.store.token = token;
+		// the sockets handshake again with the customer's token
+		this.routers.reconnectAll();
 
 		this.router.navigate(['products']);
 

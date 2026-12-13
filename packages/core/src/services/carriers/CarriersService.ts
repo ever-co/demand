@@ -1,4 +1,5 @@
 import Logger from 'bunyan';
+import { assertCanAdd } from '../../tenant/plan-limits';
 import CarrierStatus from '@modules/server.common/enums/CarrierStatus';
 import Carrier from '@modules/server.common/entities/Carrier';
 import { createEverLogger } from '../../helpers/Log';
@@ -22,12 +23,26 @@ import { exhaustMap, filter, first, map, switchMap } from 'rxjs/operators';
 import { env } from '../../env';
 import { AuthService, AuthServiceFactory } from '../auth';
 import IPagingOptions from '@modules/server.common/interfaces/IPagingOptions';
+import { throwIfInvalidSkippedOrderIds } from '../../helpers/objectIds';
+import {
+	mergeGeoLocationUpdate,
+	throwIfGeoLocationMergeWithoutStoredLoc,
+	throwIfInvalidGeoLocationWrite,
+	throwIfInvalidGeoPoint,
+} from '../../helpers/geoLocation';
+import { stripProtectedFields } from '../stripProtectedFields';
+import { TenantContext } from '../../tenant/tenant-context';
 
 @injectable()
 @routerName('carrier')
 export class CarriersService extends DBService<Carrier>
 	implements ICarrierRouter, IService {
 	public readonly DBObject: any = Carrier;
+
+	/** New carriers count against the tenant's plan (members, tenant/plan-limits.ts). */
+	protected async beforeCreate(): Promise<void> {
+		await assertCanAdd('member');
+	}
 	protected readonly log: Logger = createEverLogger({
 		name: 'carriersService',
 	});
@@ -82,10 +97,27 @@ export class CarriersService extends DBService<Carrier>
 		return this.getMultiple(carriersIdsToReturn);
 	}
 
+	/**
+	 * A store login (the merchant app's "add a new carrier") owns the carrier
+	 * it registers: ownerWarehouseId is set to its store, so it may edit,
+	 * re-password and remove that carrier
+	 * (WarehousesCarriersService.getOwnCarrier). A carrier an admin registers
+	 * has no owner; an admin assigns it to stores through their carriersIds.
+	 * The owner is never taken from the input (stripProtectedFields).
+	 */
 	@asyncListener()
 	async register(input: ICarrierRegistrationInput) {
+		throwIfInvalidSkippedOrderIds(input.carrier);
+		throwIfInvalidGeoLocationWrite(input.carrier);
+
+		const actor = TenantContext.actor();
+
 		const carrier = await super.create({
-			...input.carrier,
+			// server-side fields are never taken from the caller
+			...(stripProtectedFields(input.carrier, { create: true }) as typeof input.carrier),
+			...(actor?.role === 'warehouse'
+				? { ownerWarehouseId: actor.id }
+				: {}),
 			...(input.password
 				? {
 						hash: await this.authService.getPasswordHash(
@@ -124,13 +156,49 @@ export class CarriersService extends DBService<Carrier>
 		};
 	}
 
+	/**
+	 * Admins (and the server's own calls) set any status: Blocked bans a
+	 * carrier from work, and only they lift it. A carrier login (the carrier
+	 * app, also through the GraphQL updateCarrierStatus) starts and stops
+	 * working only: Online or Offline, and never while it is Blocked (T-3003).
+	 * That write matches a carrier that is not Blocked, so a block that lands
+	 * after the checks is not overwritten either.
+	 */
 	@asyncListener()
 	async updateStatus(
 		carrierId: Carrier['id'],
 		status: CarrierStatus
 	): Promise<Carrier> {
 		await this.throwIfNotExists(carrierId);
-		return super.update(carrierId, { status });
+
+		if (TenantContext.actor()?.role !== 'carrier') {
+			return super.update(carrierId, { status });
+		}
+
+		if (
+			status !== CarrierStatus.Online &&
+			status !== CarrierStatus.Offline
+		) {
+			throw new Error(
+				'Not allowed: a carrier login sets its own status to Online or Offline only'
+			);
+		}
+
+		const carrier = await super.updateOne(
+			{
+				_id: this.getObjectId(carrierId),
+				status: { $ne: CarrierStatus.Blocked },
+			} as any,
+			{ status }
+		);
+
+		if (carrier == null) {
+			throw new Error(
+				`Not allowed: carrier ${carrierId} is blocked, only an admin unblocks it`
+			);
+		}
+
+		return carrier;
 	}
 
 	@asyncListener()
@@ -162,6 +230,8 @@ export class CarriersService extends DBService<Carrier>
 		@serialization((gl: IGeoLocation) => new GeoLocation(gl))
 		geoLocation: GeoLocation
 	): Promise<Carrier> {
+		throwIfInvalidGeoPoint(geoLocation);
+
 		await this.throwIfNotExists(carrierId);
 		return super.update(carrierId, { geoLocation });
 	}
@@ -171,8 +241,16 @@ export class CarriersService extends DBService<Carrier>
 		id: Carrier['id'],
 		updateObject: Partial<Carrier>
 	): Promise<Carrier> {
-		await this.throwIfNotExists(id);
-		return super.update(id, updateObject);
+		throwIfInvalidSkippedOrderIds(updateObject);
+
+		// A partial `geoLocation` is merged into the stored one (dotted `$set`
+		// paths), so fields the caller did not send keep their stored values.
+		const update = mergeGeoLocationUpdate(updateObject);
+		throwIfInvalidGeoLocationWrite(update);
+
+		const carrier = await this.throwIfNotExists(id);
+		throwIfGeoLocationMergeWithoutStoredLoc(update, carrier);
+		return super.update(id, stripProtectedFields(update));
 	}
 
 	async increaseNumberOfDeliveries(
@@ -186,12 +264,14 @@ export class CarriersService extends DBService<Carrier>
 		});
 	}
 
-	async throwIfNotExists(carrierId: string) {
+	async throwIfNotExists(carrierId: string): Promise<Carrier> {
 		const carrier = await super.get(carrierId).pipe(first()).toPromise();
 
 		if (!carrier || carrier.isDeleted) {
 			throw Error(`Carrier with id '${carrierId}' does not exists!`);
 		}
+
+		return carrier;
 	}
 
 	async getCarriers(findInput, pagingOptions: IPagingOptions) {

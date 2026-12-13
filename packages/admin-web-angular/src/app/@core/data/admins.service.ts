@@ -1,9 +1,11 @@
 import { Injectable } from '@angular/core';
 import { Apollo, gql } from 'apollo-angular';
+import { completeData } from '@app/graphql/complete-data';
 import Admin from '@modules/server.common/entities/Admin';
 import { map, share } from 'rxjs/operators';
 import { Observable } from 'rxjs';
 import { IAdminUpdateObject } from '@modules/server.common/interfaces/IAdmin';
+import { OWN_TENANT_CONTEXT } from '@app/graphql/graphql.providers';
 
 @Injectable()
 export class AdminsService {
@@ -21,13 +23,18 @@ export class AdminsService {
 							pictureUrl
 							firstName
 							lastName
+							role
+							isSuperAdmin
+							tenantId
 						}
 					}
 				`,
 				variables: { id },
 				pollInterval: 2000,
+				// the logged-in admin's own record, also while a super-admin acts in another tenant
+				context: OWN_TENANT_CONTEXT,
 			})
-			.valueChanges.pipe(
+			.valueChanges.pipe(completeData(), 
 				map((res) => res.data['admin']),
 				share()
 			);
@@ -47,6 +54,7 @@ export class AdminsService {
 				}
 			`,
 			variables: { id, password },
+			context: OWN_TENANT_CONTEXT,
 		});
 	}
 
@@ -72,6 +80,7 @@ export class AdminsService {
 					id,
 					updateInput,
 				},
+				context: OWN_TENANT_CONTEXT,
 			})
 			.pipe(
 				map((result: any) => result.data.updateAdmin),

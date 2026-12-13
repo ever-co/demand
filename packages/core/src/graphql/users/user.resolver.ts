@@ -17,6 +17,7 @@ import { ObjectId } from 'mongodb';
 import { OrdersService } from '../../services/orders';
 import { UseGuards } from '@nestjs/common';
 import { FakeDataGuard } from '../../auth/guards/fake-data.guard';
+import { toUserExistsMemberFilter } from './userExistsConditions';
 
 @Resolver('User')
 export class UserResolver {
@@ -68,14 +69,19 @@ export class UserResolver {
 	@Query('isUserExists')
 	async userExists(_, { conditions }): Promise<boolean> {
 		const userId = conditions.exceptCustomerId;
-		const memberKey = conditions.memberKey;
-		const memberValue = conditions.memberValue;
+
+		// The client picks the field to compare, so it is checked against a fixed
+		// list first (see userExistsConditions.ts).
+		const memberFilter = toUserExistsMemberFilter(
+			conditions.memberKey,
+			conditions.memberValue,
+		);
 
 		return (
 			(await this._usersService.count({
 				_id: { $nin: [new ObjectId(userId)] },
 				isDeleted: { $eq: false },
-				[memberKey]: memberValue,
+				...memberFilter,
 			})) > 0
 		);
 	}
@@ -148,6 +154,14 @@ export class UserResolver {
 	}
 
 	@Mutation()
+	async registerUserWithToken(
+		_,
+		{ registerInput }: { registerInput: IUserRegistrationInput }
+	) {
+		return this._usersAuthService.registerWithToken(registerInput);
+	}
+
+	@Mutation()
 	async userLogin(
 		_,
 		{ email, password }: { email: string; password: string }
@@ -165,6 +179,12 @@ export class UserResolver {
 		const usersIds = users.map((u) => u.id);
 
 		return this._usersService.removeMultipleByIds(usersIds);
+	}
+
+	/** Guarded like `devices` (GRAPHQL_FIELD_ACCESS): the ids lead to the push channels. */
+	@ResolveField('devicesIds')
+	getDevicesIds(parent: { devicesIds?: string[] }): string[] {
+		return parent?.devicesIds ?? [];
 	}
 
 	@ResolveField('devices')

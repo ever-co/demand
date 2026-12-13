@@ -17,6 +17,23 @@ import { CreateObject } from '@pyro/db/db-create-object';
 import { UpdateObject } from '@pyro/db/db-update-object';
 import { first, switchMap, map } from 'rxjs/operators';
 import IPagingOptions from '@modules/server.common/interfaces/IPagingOptions';
+import { stripProtectedFields } from '../stripProtectedFields';
+import {
+	toExistedProductsIds,
+	toProductsFindFilter,
+} from './productsFindInput';
+
+/** `updateObject` without the protected fields, `$` operators, `_id` and `id`. */
+function productUpdate(
+	updateObject: UpdateObject<Product>,
+): UpdateObject<Product> {
+	const update: Record<string, unknown> = stripProtectedFields(updateObject);
+
+	delete update._id;
+	delete update.id;
+
+	return update as UpdateObject<Product>;
+}
 
 @injectable()
 @routerName('product')
@@ -51,10 +68,12 @@ export class ProductsService extends DBService<Product>
 			sortObj[pagingOptions.sort.field] = pagingOptions.sort.sortBy;
 		}
 
+		// socket.io passes the caller's JSON as it is: the ProductsFindInput
+		// fields with plain values only, and the excluded ids as strings
 		return this.Model.find({
-			...findInput,
+			...toProductsFindFilter(findInput),
 			isDeleted: { $eq: false },
-			_id: { $nin: existedProductsIds },
+			_id: { $nin: toExistedProductsIds(existedProductsIds) },
 		})
 			.sort(sortObj)
 			.skip(pagingOptions.skip)
@@ -65,16 +84,28 @@ export class ProductsService extends DBService<Product>
 
 	@asyncListener()
 	async create(product: CreateObject<Product>): Promise<Product> {
-		return super.create(product);
+		// server-side fields are never taken from the caller (socket, GraphQL, REST)
+		return super.create(
+			stripProtectedFields(product, {
+				create: true,
+			}) as CreateObject<Product>,
+		);
 	}
 
+	/**
+	 * Every store login may call product.update and product.save (the
+	 * catalog is shared by the stores), so the update never writes the
+	 * delete flag (only an admin removes a product: removeProductsByIds), the
+	 * timestamps, the tenant, a `$` operator such as `$unset`
+	 * (stripProtectedFields) or the id the product is matched by.
+	 */
 	@asyncListener()
 	async update(
 		id: string,
 		updateObject: UpdateObject<Product>
 	): Promise<Product> {
 		await this.throwIfNotExists(id);
-		return super.update(id, updateObject);
+		return super.update(id, productUpdate(updateObject));
 	}
 
 	@asyncListener()
@@ -83,6 +114,7 @@ export class ProductsService extends DBService<Product>
 		updatedProduct: Product
 	): Promise<Product> {
 		await this.throwIfNotExists(updatedProduct.id);
+		// update() strips the fields a caller may not write
 		return this.update(updatedProduct.id, updatedProduct);
 	}
 

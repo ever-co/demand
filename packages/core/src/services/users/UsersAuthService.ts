@@ -16,6 +16,10 @@ import { inject, injectable } from 'inversify';
 import { AuthService, AuthServiceFactory } from '../auth';
 import { env } from '../../env';
 import Logger from 'bunyan';
+import { stripProtectedFields } from '../stripProtectedFields';
+import { throwIfInvalidGeoLocationWrite } from '../../helpers/geoLocation';
+import { TenantContext } from '../../tenant/tenant-context';
+import { assertOwnCustomer } from '../../helpers/ownCustomer';
 
 /**
  * Customers Authentication Service
@@ -68,6 +72,8 @@ export class UsersAuthService extends EntityService<User>
 	 */
 	@asyncListener()
 	async register(input: IUserRegistrationInput): Promise<User> {
+		throwIfInvalidGeoLocationWrite(input.user);
+
 		if (
 			UsersAuthService.IS_INVITES_SYSTEM_ON &&
 			!(await this._isInvited(input.user))
@@ -87,8 +93,10 @@ export class UsersAuthService extends EntityService<User>
 			delete input.user.email;
 		}
 
+		// a socket client sends the raw object: it never sets the tenant, hash,
+		// ban / delete flags or the Stripe customer (stripProtectedFields)
 		const user = await this.usersService.create({
-			...input.user,
+			...(stripProtectedFields(input.user, { create: true }) as typeof input.user),
 			...(input.password
 				? {
 						hash: await this.authService.getPasswordHash(
@@ -99,6 +107,29 @@ export class UsersAuthService extends EntityService<User>
 		});
 
 		return user;
+	}
+
+	/**
+	 * Registers a Customer (as `register`) and returns the login token of the
+	 * record it just created. The token is signed for that new record only
+	 * (AuthService.issueToken): no call can ask for a token for an id.
+	 */
+	@asyncListener()
+	async registerWithToken(
+		input: IUserRegistrationInput
+	): Promise<IUserLoginResponse> {
+		const user = await this.register(input);
+		// the tenant of the new record (the shop's), never the default one by mistake
+		const token = await this.authService.issueToken({
+			id: user.id,
+			tenantId: user.tenantId ?? TenantContext.tenantId() ?? undefined,
+		});
+
+		if (token == null) {
+			throw new Error('The tenant of this shop is not active');
+		}
+
+		return { user, token };
 	}
 
 	/**
@@ -114,6 +145,10 @@ export class UsersAuthService extends EntityService<User>
 		id: User['id'],
 		password: { current: string; new: string }
 	): Promise<void> {
+		// stays open without a login (it needs the current password), but a
+		// customer login changes its own password only
+		assertOwnCustomer(id);
+
 		await this.usersService.throwIfNotExists(id);
 		await this.authService.updatePassword(id, password);
 	}
@@ -170,7 +205,7 @@ export class UsersAuthService extends EntityService<User>
 	): Promise<IUserLoginResponse | null> {
 		const res = await this.authService.login({ email }, password);
 
-		if (!res || res.entity.isDeleted) {
+		if (!res || res.entity.isDeleted || res.entity.isBanned) {
 			return null;
 		}
 

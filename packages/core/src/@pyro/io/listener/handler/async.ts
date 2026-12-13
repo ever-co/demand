@@ -27,6 +27,21 @@ export class AsyncListenerHandler<T> extends BaseListenerHandler<T>
 
 		this.logCall(callId, args);
 
+		const denied = this.accessError(args);
+
+		if (denied) {
+			this.log.info(
+				{ ...this.baseLogDetails, callId, reason: denied.message },
+				`Listener call refused`,
+			);
+
+			if (typeof callback === 'function') {
+				callback(this.serializeError(denied), null);
+			}
+
+			return;
+		}
+
 		try {
 			const data: T = await this.listener.apply(this.router, args);
 
@@ -34,7 +49,7 @@ export class AsyncListenerHandler<T> extends BaseListenerHandler<T>
 				{
 					...this.baseLogDetails,
 					callId,
-					result: data,
+					result: this.toLoggable(data),
 				},
 				`Listener completed`
 			);

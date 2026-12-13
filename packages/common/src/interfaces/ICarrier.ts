@@ -1,8 +1,9 @@
+import { ITenantScoped } from './ITenant';
 import IGeoLocation, { IGeoLocationCreateObject } from './IGeoLocation';
 import CarrierStatus from '../enums/CarrierStatus';
 import { DBCreateObject, DBRawObject, PyroObjectId } from '../@pyro/db';
 
-export interface ICarrierCreateObject extends DBCreateObject {
+export interface ICarrierCreateObject extends DBCreateObject, ITenantScoped {
 	firstName: string;
 	lastName: string;
 	email?: string;
@@ -33,6 +34,18 @@ export interface ICarrierCreateObject extends DBCreateObject {
 
 	devicesIds?: string[];
 	isSharedCarrier: boolean;
+
+	/**
+	 * The store (Warehouse id) whose login registered this carrier, which may
+	 * then edit, re-password and remove it. Set by the server only
+	 * (CarriersService.register); never taken from a client. Absent for
+	 * carriers an admin registered: an admin assigns those to a store
+	 * through the store's carriersIds.
+	 *
+	 * @type {string}
+	 * @memberof ICarrierCreateObject
+	 */
+	ownerWarehouseId?: string;
 
 	/**
 	 * Url to Carrier logo/photo

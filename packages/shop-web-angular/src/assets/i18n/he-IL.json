@@ -2,6 +2,7 @@
 	"Title": "דוגמה לדוגמה",
 	"Intro": "שלום אני ארתור, אני בן 42.",
 	"Cancel": "לְבַטֵל",
+	"Cancel Order": "בתוך 5-10 דקות תוכלו לאכול ארוחה טעימה זו! על ידי ביטול זה אתה מתגעגע אוכל נהדר וטעים, ואנחנו כנראה צריך לזרוק אותו",
 	"Pay": "או לשלם במזומן",
 	"Pay now": "שלם עכשיו",
 	"Products": "מוצרים",
@@ -14,6 +15,7 @@
 	"Delivery from": "משלוח מ",
 	"WHAT_IS_YOUR_ADDRESS": "מה הכתבת שלך?",
 	"FOR": "ל",
+	"HOME": "דף הבית",
 	"MESSAGE_POP_UP": {
 		"CANCEL_ORDER": "בתוך 5-10 דקות תוכלו לאכול ארוחה טעימה זו! על ידי ביטול זה אתה מתגעגע אוכל נהדר וטעים, ואנחנו כנראה צריך לזרוק אותו",
 		"OK": "בסדר",
@@ -43,7 +45,10 @@
 			"BUY_FOR": "לקנות ל",
 			"DETAILS": "פרטים",
 			"DELIVERY_FROM": "משלוח מ",
-			"TAKEOUT_FROM": "צא מתוך"
+			"TAKEOUT_FROM": "צא מתוך",
+			"BACK": "חזרה",
+			"PREVIOUS_IMAGE": "גלילת התמונות הממוזערות שמאלה",
+			"NEXT_IMAGE": "גלילת התמונות הממוזערות ימינה"
 		}
 	},
 	"LOG_IN_VIEW": {
@@ -54,6 +59,8 @@
 		"THANKS_FOR_REGISTERING": "תודה על ההרשמה!",
 		"WHAT_YOU_SEE_IS_WHAT_YOU_GET": "מה שאתה רואה זה מה שאתה מקבל",
 		"INVITE_CODE": "קוד הזמנה",
+		"CONTINUE_WITH_FACEBOOK": "המשך עם Facebook",
+		"CONTINUE_WITH_GOOGLE": "המשך עם Google",
 		"NOTIFICATION_MESSAGE": {
 			"WRONG_CODE_TRY_AGAIN": "קוד שגוי, נסה שוב.",
 			"TO_BE_INVITED_ALLOW_GPS": "כדי להיות מוזמן לאפשר GPS."
@@ -81,6 +88,7 @@
 		"PRODUCTS": "מוצרים",
 		"ORDERS": "הזמנות",
 		"ORDER_ID": "מספר הזמנה:",
+		"NOTES": "הערות:",
 		"SHOW_CARRIER_ON_MAP": "הצג ספק על המפה",
 		"ORER_TYPE": {
 			"DELIVERY": "משלוח",
@@ -88,6 +96,7 @@
 		}
 	},
 	"ORDER_CARRIER_STATUS": {
+		"CARRIER_STATUS": "סטטוס ספק",
 		"CREATED": "נוצר",
 		"ARRIVED_TO_CUSTOMER": "הגיע ללקוח",
 		"FAILED": "נִכשָׁל",
@@ -119,7 +128,7 @@
 		"Allocation Finished": "ההקצאה הסתיימה",
 		"Packaging Started": "האריזה התחילה",
 		"Packaged": "ארוז",
-		"Given to Carrier": "ניתן ל- Carrier",
+		"Given to Carrier": "נמסר לספק",
 		"Allocation Failed": "ההקצאה נכשלה",
 		"Packaging Failed": "האריזות נכשלו",
 		"LOCATION": "מקום"

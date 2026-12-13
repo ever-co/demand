@@ -10,7 +10,9 @@ import { OrdersService } from '../../services/orders';
 import OrderStatus from '@modules/server.common/enums/OrderStatus';
 import OrderWarehouseStatus from '@modules/server.common/enums/OrderWarehouseStatus';
 import OrderCarrierStatus from '@modules/server.common/enums/OrderCarrierStatus';
-import { ObjectId } from 'bson';
+import { ObjectId } from 'mongodb';
+import { isObjectIdHexString } from '../../helpers/objectIds';
+import { assertOwnStore } from '../../helpers/storeCustomer';
 
 export type OrdersFilterModes =
 	| 'ready'
@@ -45,6 +47,9 @@ export class WarehouseOrdersResolver {
 
 	@Query()
 	async getNextOrderNumber(_, { storeId }: { storeId: string }) {
+		// a store login reads its own store only (T-3096)
+		assertOwnStore(storeId);
+
 		return this._warehousesOrdersService.getNextOrderNumber(storeId);
 	}
 	@Query()
@@ -88,6 +93,9 @@ export class WarehouseOrdersResolver {
 		_,
 		{ storeId, status }: { storeId: string; status: OrdersFilterModes }
 	) {
+		// a store login counts its own store's orders only (T-3096)
+		assertOwnStore(storeId);
+
 		const findObj = getStoreOrdersFingObj(storeId, status);
 
 		return this._ordersService.Model.find(findObj).countDocuments().exec();
@@ -98,19 +106,25 @@ export class WarehouseOrdersResolver {
 		_,
 		{ storeId, userId }: { storeId: string; userId: string }
 	) {
-		const res = await this._ordersService.Model.update(
+		// `new ObjectId()` would fail with a BSON error (T-3045)
+		if (!isObjectIdHexString(userId)) {
+			throw new Error(
+				`Invalid user id '${userId}': expected a 24-character hex ObjectId string`,
+			);
+		}
+
+		const res = await this._ordersService.Model.updateMany(
 			{
 				'user._id': new ObjectId(userId),
 				warehouse: storeId,
 				isDeleted: false,
 			},
-			{ isDeleted: true },
-			{ multi: true }
+			{ isDeleted: true }
 		).exec();
 
 		return {
-			number: res.n,
-			modified: res.nModified,
+			number: res.matchedCount,
+			modified: res.modifiedCount,
 		};
 	}
 

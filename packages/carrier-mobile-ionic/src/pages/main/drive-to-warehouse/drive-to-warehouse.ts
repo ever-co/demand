@@ -1,4 +1,9 @@
-import { Component, ViewChild, OnInit } from '@angular/core';
+import {
+	Component,
+	ViewChild,
+	OnInit,
+	ChangeDetectionStrategy,
+} from '@angular/core';
 
 import IOrder from '@modules/server.common/interfaces/IOrder';
 import { OrderRouter } from '@modules/client.common.angular2/routers/order-router.service';
@@ -9,19 +14,23 @@ import GeoLocation from '@modules/server.common/entities/GeoLocation';
 import OrderCarrierStatus from '@modules/server.common/enums/OrderCarrierStatus';
 import { CarrierOrdersRouter } from '@modules/client.common.angular2/routers/carrier-orders-router.service';
 import { Store } from '../../../services/store.service';
-import { Geolocation } from '@ionic-native/geolocation/ngx';
+import { CurrentPositionService } from '../../../services/native/current-position.service';
 import IGeoLocation from '@modules/server.common/interfaces/IGeoLocation';
 import { GeoLocationService } from '../../../services/geo-location.service';
 import { MapComponent } from '../common/map/map.component';
 import { Router } from '@angular/router';
-import { NavController, Platform } from '@ionic/angular';
+import { NavController } from '@ionic/angular/nav-controller';
+import { Platform } from '@ionic/angular/platform';
 import { getIdFromTheDate } from '@modules/server.common/utils';
-
-declare var google: any;
+import { TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
+import { isOrderNoLongerOpen } from '../../../services/order-no-longer-open';
 
 @Component({
+	standalone: false,
 	selector: 'page-drive-to-warehouse',
 	templateUrl: 'drive-to-warehouse.html',
+	changeDetection: ChangeDetectionStrategy.Eager,
 	styleUrls: ['drive-to-warehouse.scss'],
 })
 export class DriveToWarehousePage implements OnInit {
@@ -46,10 +55,11 @@ export class DriveToWarehousePage implements OnInit {
 		private carrierOrdersRouter: CarrierOrdersRouter,
 		private store: Store,
 		private geoLocationService: GeoLocationService,
-		private geolocation: Geolocation,
+		private geolocation: CurrentPositionService,
 		private router: Router,
 		private navCtrl: NavController,
-		public platform: Platform
+		public platform: Platform,
+		private translate: TranslateService,
 	) {}
 
 	ngOnInit(): void {
@@ -87,61 +97,78 @@ export class DriveToWarehousePage implements OnInit {
 						.get(orderId, {
 							populateWarehouse: true,
 						})
-						.subscribe((order) => {
-							this.orderCarrierCompetition =
-								order.warehouse['carrierCompetition'];
+						.subscribe({
+							// the server ends (or refuses) the stream once the
+							// order is no longer this carrier's to follow: another
+							// carrier took it, or it is no longer offered (T-3089)
+							error: (err) => {
+								if (isOrderNoLongerOpen(err)) {
+									this.orderNoLongerOpen();
+								}
+							},
+							complete: () => this.orderNoLongerOpen(),
+							next: (order) => {
+								this.orderCarrierCompetition =
+									order.warehouse['carrierCompetition'];
 
-							this.isTakenFromAnotherCarrier =
-								!!order.carrierId &&
-								order.carrierId !== this.carrier._id &&
-								order.carrierStatus >
-									(this.orderCarrierCompetition
-										? OrderCarrierStatus.CarrierSelectedOrder
-										: OrderCarrierStatus.NoCarrier);
+								this.isTakenFromAnotherCarrier =
+									!!order.carrierId &&
+									order.carrierId !== this.carrier._id &&
+									order.carrierStatus >
+										(this.orderCarrierCompetition
+											? OrderCarrierStatus.CarrierSelectedOrder
+											: OrderCarrierStatus.NoCarrier);
 
-							this.selectedOrder = order;
-							this.store.selectedOrder = order;
-							this.selectedOrderID = getIdFromTheDate(order);
+								this.selectedOrder = order;
+								this.store.selectedOrder = order;
+								this.selectedOrderID = getIdFromTheDate(order);
 
-							if (!this.orderCarrierCompetition) {
-								this.workTaken =
-									order.carrierStatus !==
-									OrderCarrierStatus.NoCarrier;
-							}
+								if (!this.orderCarrierCompetition) {
+									this.workTaken =
+										order.carrierStatus !==
+										OrderCarrierStatus.NoCarrier;
+								}
 
-							const origin = new google.maps.LatLng(
-								position.coords.latitude,
-								position.coords.longitude
-							);
+								const origin = {
+									lat: position.coords.latitude,
+									lng: position.coords.longitude,
+								};
 
-							const merchantGeo = order.warehouse['geoLocation'];
+								const merchantGeo =
+									order.warehouse['geoLocation'];
 
-							this.carrierUserDistance = Utils.getDistance(
-								merchantGeo,
-								dbGeoInput as GeoLocation
-							).toFixed(2);
+								this.carrierUserDistance = Utils.getDistance(
+									merchantGeo,
+									dbGeoInput as GeoLocation,
+								).toFixed(2);
 
-							const destination = new google.maps.LatLng(
-								merchantGeo.loc.coordinates[1],
-								merchantGeo.loc.coordinates[0]
-							);
+								const destination = {
+									lat: merchantGeo.loc.coordinates[1],
+									lng: merchantGeo.loc.coordinates[0],
+								};
 
-							this.carrierMap.setCenter(origin);
-							this.carrierMap.drawRoute(origin, destination);
+								this.carrierMap.setCenter(origin);
+								this.carrierMap.drawRoute(origin, destination);
+							},
 						});
 				}
 			});
+	}
+
+	/** Shows the order as taken: its only button goes back to the work list. */
+	private orderNoLongerOpen() {
+		this.isTakenFromAnotherCarrier = true;
 	}
 
 	async takeWork() {
 		if (this.carrier && this.selectedOrder) {
 			return await this.carrierOrdersRouter.selectedForDelivery(
 				this.carrier['id'],
-				[this.selectedOrder['id']]
+				[this.selectedOrder['id']],
 			);
 		} else {
 			// TODO: replace with some popup
-			alert('Try again!');
+			alert(await firstValueFrom(this.translate.get('COMMON.TRY_AGAIN')));
 		}
 	}
 
@@ -182,7 +209,7 @@ export class DriveToWarehousePage implements OnInit {
 			if (this.carrier && this.selectedOrder) {
 				await this.carrierOrdersRouter.cancelDelivery(
 					this.carrier['id'],
-					[this.selectedOrder['id']]
+					[this.selectedOrder['id']],
 				);
 				this.unselectOrder();
 			}

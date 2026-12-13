@@ -4,8 +4,8 @@ Copyright © 2016-present, Ever Co. LTD. All rights reserved.
 
 This document represents official information about our licensing, make sure you read and understand it before starting to use software and source code.
 
-- Check more detailed information about licensing in our [Wiki](https://github.com/ever-co/ever-demand/wiki/Licensing).
-- You can also ask any questions in the [Issue](https://github.com/ever-co/ever-demand/issues/1428) or [Contact Us](https://github.com/ever-co/ever-demand#contact-us).
+- Check more detailed information about licensing in our [Wiki](https://github.com/ever-co/demand/wiki/Licensing).
+- You can also ask any questions in the [Issue](https://github.com/ever-co/demand/issues/1428) or [Contact Us](https://github.com/ever-co/demand#contact-us).
 
 This software is available under an Open Source License ("Community Edition"). It is suitable if your business can comply with the requirements of corresponding open-source licenses, see more information below (e.g. requirements to release your modifications under the same open-source licenses for the benefits of our community).
 
@@ -13,13 +13,13 @@ Alternatively, commercial versions of the Ever Demand software must be used in a
 
 In addition, Ever Co. LTD holds copyright and/or sufficient licenses to all components of the Ever Demand Platform, and therefore can grant, at its sole discretion, the ability for companies, individuals, or organizations to create proprietary modules that may be dynamically linked at runtime with the portions of Ever Demand Platform which fall under our copyright/license umbrella.
 
-We support the open-source community. If you're building awesome non-profit/open-source projects, we're happy to help and will provide (subject to [acceptance criteria](https://github.com/ever-co/ever-demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects)) Ever Demand Enterprise edition license and free hosting option! Feel free to contact us at <mailto:ever@ever.co> to make a request. More details about licensing for non-profit/open-source projects explained in our [Wiki](https://github.com/ever-co/ever-demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects).
+We support the open-source community. If you're building awesome non-profit/open-source projects, we're happy to help and will provide (subject to [acceptance criteria](https://github.com/ever-co/demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects)) Ever Demand Enterprise edition license and free hosting option! Feel free to contact us at <mailto:ever@ever.co> to make a request. More details about licensing for non-profit/open-source projects explained in our [Wiki](https://github.com/ever-co/demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects).
 
 **The default Ever Demand Platform license, without a valid Ever Demand Platform Small Business or Ever Demand Platform Enterprise License agreement, is the Ever Demand Platform Community Edition License.**
 
 ### _Ever Demand Platform Community Edition_ License
 
-Ever Demand™ Platform Community Edition available at https://github.com/ever-co/ever-demand released under [GNU Affero General Public License v3.0](https://www.gnu.org/licenses/agpl-3.0.txt).
+Ever Demand™ Platform Community Edition available at https://github.com/ever-co/demand released under [GNU Affero General Public License v3.0](https://www.gnu.org/licenses/agpl-3.0.txt).
 
 In addition, different parts of the Platform are also made available under the terms of the separate Open-Source licenses:
 
@@ -42,7 +42,7 @@ For example, for AGPL v3 (strongest copyleft license we use) conditions can be s
 - Contributors provide an express grant of patent rights.
 - When a modified version is used to provide a service over a network, the complete source code of the modified version must be made available.
 
-Feel free to [Contact Us](https://github.com/ever-co/ever-demand#contact-us) for additional information about used open-source licenses!
+Feel free to [Contact Us](https://github.com/ever-co/demand#contact-us) for additional information about used open-source licenses!
 
 ### _Ever Demand Platform Small Business_ License
 

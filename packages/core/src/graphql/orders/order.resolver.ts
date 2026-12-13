@@ -15,9 +15,12 @@ import IProduct from '@modules/server.common/interfaces/IProduct';
 import { ProductsService } from '../../services/products';
 import Product from '@modules/server.common/entities/Product';
 import * as _ from 'lodash';
-import { ObjectId } from 'bson';
+import { ObjectId } from 'mongodb';
 import { FakeOrdersService } from '../../services/fake-data/FakeOrdersService';
 import { firstValueFrom } from 'rxjs';
+import { UseGuards } from '@nestjs/common';
+import { FakeDataGuard } from '../../auth/guards/fake-data.guard';
+import { assertOwnStore } from '../../helpers/storeCustomer';
 
 @Resolver('Order')
 export class OrderResolver {
@@ -208,6 +211,7 @@ export class OrderResolver {
 	};
 
 	@Query()
+	@UseGuards(FakeDataGuard)
 	async generateActiveAndAvailableOrdersPerCarrier() {
 		const commonOptionsFlag = { isDeleted: { $eq: false } };
 
@@ -242,6 +246,7 @@ export class OrderResolver {
 	}
 
 	@Query()
+	@UseGuards(FakeDataGuard)
 	async generatePastOrdersPerCarrier() {
 		const commonOptionsFlag = { isDeleted: { $eq: false } };
 
@@ -295,6 +300,7 @@ export class OrderResolver {
 	}
 
 	@Query()
+	@UseGuards(FakeDataGuard)
 	async addTakenOrders(_context, { carrierIds }: { carrierIds: string[] }) {
 		const commonOptionsFlag = { isDeleted: { $eq: false } };
 
@@ -365,6 +371,7 @@ export class OrderResolver {
 	}
 
 	@Query()
+	@UseGuards(FakeDataGuard)
 	async addOrdersToTake() {
 		const commonOptionsFlag = { isDeleted: { $eq: false } };
 
@@ -427,6 +434,7 @@ export class OrderResolver {
 	}
 
 	@Query()
+	@UseGuards(FakeDataGuard)
 	async generateRandomOrdersCurrentStore(
 		_context,
 		{
@@ -484,6 +492,7 @@ export class OrderResolver {
 	}
 
 	@Query()
+	@UseGuards(FakeDataGuard)
 	async generateOrdersByCustomerId(
 		_context,
 		{
@@ -590,6 +599,10 @@ export class OrderResolver {
 
 	@Query()
 	async getCompletedOrdersInfo(_context, { storeId }: { storeId: string }) {
+		// a store login reads its own store only, never every store's totals
+		// (no storeId); admins any store or all (T-3096)
+		assertOwnStore(storeId);
+
 		const orders = await this._ordersService.getDashboardCompletedOrders(
 			storeId
 		);
@@ -613,13 +626,20 @@ export class OrderResolver {
 
 	@Query('getOrder')
 	async getOrder(_context, { id }: { id: string }): Promise<Order> {
-		return firstValueFrom(
-			this._ordersService.get(id)
-		);
+		// OrdersService.get ties a customer, store or carrier login to the
+		// order (T-3089: its customer, its store, its assigned carrier or an
+		// order offered to a carrier, admins any) and gives an order that is
+		// not there the same answer as the order of somebody else: ids are
+		// guessable
+		return firstValueFrom(this._ordersService.get(id));
 	}
 
 	@Query('orders')
 	async getOrders(_context, { findInput }): Promise<Order[]> {
+		// a store login lists its own store's orders only: it must filter on
+		// its own store (T-3096)
+		assertOwnStore(findInput?.warehouse);
+
 		return this._ordersService.find({
 			...findInput,
 			isDeleted: { $eq: false },

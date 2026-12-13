@@ -31,7 +31,7 @@
 		[ngClass]="document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'"
 	>
 		<warehouse-logo
-			[logo]="warehouse?.logo"
+			[logo]="$safeNavigationMigration(warehouse?.logo)"
 			[border]="true"
 		></warehouse-logo>
 	</div>
@@ -47,7 +47,7 @@
 						{{ localeTranslate(product.product.description) }}
 					</h2>
 					<h2 class="customer-notes">
-						Notes:
+						{{ 'ORDER_VIEW.NOTES' | translate }}
 						{{ order.user.geoLocation.notes }}
 					</h2>
 				</div>

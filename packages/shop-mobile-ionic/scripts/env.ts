@@ -2,10 +2,11 @@
 // We are using dotenv (.env) for consistency with other Platform projects
 // This is Angular app and all settings will be loaded into the client browser!
 
-require('dotenv').config();
-
-import { cleanEnv, num, str, bool, makeValidator, CleanOptions } from 'envalid';
-import { v4 as uuid } from 'uuid';
+// Runs with Node's TypeScript type stripping (`node scripts/configure.ts`), so this file only
+// uses erasable TypeScript syntax and ES module imports.
+import 'dotenv/config';
+import { cleanEnv, num, str, bool, makeValidator } from 'envalid';
+import { randomUUID } from 'node:crypto';
 
 export type Env = Readonly<{
 	production: boolean;
@@ -59,6 +60,11 @@ export type Env = Readonly<{
 	SERVICES_ENDPOINT: string;
 	HTTPS_SERVICES_ENDPOINT: string;
 
+	// Multi-tenant (docs/multi-tenant/DESIGN.md §3.3): a white-label build's tenant
+	// slug or id, and the parent domain of `<slug>.<TENANT_BASE_DOMAIN>` web hosts.
+	TENANT: string;
+	TENANT_BASE_DOMAIN: string;
+
 	FAKE_INVITE_ID: string;
 	FAKE_INVITE_CITY: string;
 	FAKE_INVITE_POSTCODE: string;
@@ -83,10 +89,9 @@ export type Env = Readonly<{
 }>;
 
 // TODO: validate better merchantIDs
-const merchantIDs: any = makeValidator(x => { return x; });
-
-const opt: CleanOptions<Env> = {
-};
+const merchantIDs: any = makeValidator((x: any) => {
+	return x;
+});
 
 export const env: any = cleanEnv(
 	process.env,
@@ -113,7 +118,7 @@ export const env: any = cleanEnv(
 		GOOGLE_MAPS_API_KEY: str({ default: '' }),
 
 		GOOGLE_ANALYTICS_API_KEY: str({ default: '' }),
-		FAKE_UUID: str({ default: uuid() }),
+		FAKE_UUID: str({ default: randomUUID() }),
 
 		// Not secret MixPanel Token
 		MIXPANEL_API_KEY: str({ default: '' }),
@@ -156,6 +161,11 @@ export const env: any = cleanEnv(
 		SERVICES_ENDPOINT: str({ default: 'http://localhost:5500' }),
 		HTTPS_SERVICES_ENDPOINT: str({ default: 'https://localhost:2087' }),
 
+		// '' = not set: the web build then uses its host's sub-domain, a `?tenant=`
+		// link or the tenant kept from an earlier visit (single-tenant API: none needed).
+		TENANT: str({ default: '' }),
+		TENANT_BASE_DOMAIN: str({ default: '' }),
+
 		FAKE_INVITE_ID: str({ default: '1ae9d04f9010d834f8906881' }),
 		FAKE_INVITE_CITY: str({ default: 'Sofia' }),
 		FAKE_INVITE_POSTCODE: str({ default: '1700' }),
@@ -183,6 +193,5 @@ export const env: any = cleanEnv(
 		WEB_MEMORY: num({ default: 2048 }),
 		PORT: num({ default: 4201 }),
 		SHOPPING_CART: bool({ default: false }),
-	},
-	opt
+	}
 );

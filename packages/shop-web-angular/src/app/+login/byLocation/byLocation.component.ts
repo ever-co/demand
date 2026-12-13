@@ -1,4 +1,10 @@
-import { Component, OnInit, EventEmitter, ViewChild } from '@angular/core';
+import {
+	Component,
+	OnInit,
+	EventEmitter,
+	ViewChild,
+	ChangeDetectionStrategy,
+} from '@angular/core';
 import { first, map } from 'rxjs/operators';
 import { InviteRouter } from '@modules/client.common.angular2/routers/invite-router.service';
 import { InviteRequestRouter } from '@modules/client.common.angular2/routers/invite-request-router.service';
@@ -10,6 +16,7 @@ import { UserRouter } from '@modules/client.common.angular2/routers/user-router.
 import User from '@modules/server.common/entities/User';
 import { GeoLocationRouter } from '@modules/client.common.angular2/routers/geo-location-router.service';
 import { Store } from 'app/services/store';
+import { RoutersService } from '@modules/client.common.angular2/lib/router';
 import { environment } from 'environments/environment';
 import { UserAuthRouter } from '@modules/client.common.angular2/routers/user-auth-router.service';
 import { LocationFormComponent } from './location/location.component';
@@ -17,6 +24,8 @@ import { GeoLocationService } from 'app/services/geo-location';
 import { TranslateService } from '@ngx-translate/core';
 
 @Component({
+	changeDetection: ChangeDetectionStrategy.Eager,
+	standalone: false,
 	selector: 'es-login-by-location',
 	styleUrls: ['./byLocation.component.scss'],
 	templateUrl: './byLocation.component.html',
@@ -29,7 +38,9 @@ export class LoginByLocationComponent implements OnInit {
 	public userId: string;
 	public email: string;
 
-	public mapCoordEmitter = new EventEmitter<number[]>();
+	public mapCoordEmitter = new EventEmitter<
+		google.maps.LatLng | google.maps.LatLngLiteral
+	>();
 	public mapGeometryEmitter = new EventEmitter<any>();
 
 	public readonly toolbarDisabled = true;
@@ -49,7 +60,8 @@ export class LoginByLocationComponent implements OnInit {
 		private store: Store,
 		private userAuthRouter: UserAuthRouter,
 		private geoLocationService: GeoLocationService,
-		private translateService: TranslateService
+		private translateService: TranslateService,
+		private routers: RoutersService
 	) {
 		this.loadUserData();
 	}
@@ -106,7 +118,9 @@ export class LoginByLocationComponent implements OnInit {
 		}
 	}
 
-	onCoordinatesChanges(coords: number[]) {
+	onCoordinatesChanges(
+		coords: google.maps.LatLng | google.maps.LatLngLiteral
+	) {
 		this.mapCoordEmitter.emit(coords);
 	}
 
@@ -115,7 +129,7 @@ export class LoginByLocationComponent implements OnInit {
 	}
 
 	private async register(invite) {
-		const user = await this.userAuthRouter.register({
+		const { user, token } = await this.userAuthRouter.registerWithToken({
 			user: {
 				apartment: invite.apartment,
 				email: this.email,
@@ -124,6 +138,9 @@ export class LoginByLocationComponent implements OnInit {
 		});
 
 		this.store.userId = user.id;
+		this.store.token = token;
+		// the sockets handshake again with the customer's token
+		this.routers.reconnectAll();
 
 		this.router.navigate(['products']);
 	}
@@ -154,12 +171,21 @@ export class LoginByLocationComponent implements OnInit {
 	}
 
 	private async loadUserData() {
-		this.userId = await this.activatedRoute.params
+		const linkedId = await this.activatedRoute.params
 			.pipe(
 				map((p) => p.id),
 				first()
 			)
 			.toPromise();
+
+		// An id in the link grants nothing (ids are guessable): it is used only
+		// by the session that holds the login token of that customer. The
+		// social sign-in link has no token yet, so it registers a new customer.
+		this.userId =
+			linkedId && this.store.token && linkedId === this.store.userId
+				? linkedId
+				: undefined;
+
 		if (this.userId) {
 			this.InitUser = await this.userRouter
 				.get(this.userId)

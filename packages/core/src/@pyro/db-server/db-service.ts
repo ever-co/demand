@@ -13,6 +13,46 @@ import { CreateObject } from '@pyro/db/db-create-object';
 import { FindObject } from '@pyro/db/db-find-object';
 import { UpdateObject } from '@pyro/db/db-update-object';
 import { EntityService } from '@pyro/db-server/entity-service';
+import { TenantContext } from '../../tenant/tenant-context';
+import {
+	existenceEventTenantId,
+	TenantScopedSubject,
+} from '../../tenant/tenant-scoped-subject';
+import { isTenantSchema } from '../../tenant/tenant-plugin';
+import { forgetCachedAccount } from '../../tenant/account-cache';
+
+/**
+ * Returns `obj` without the property at `path`. Copies only the objects on
+ * the way to that property (keeping their prototypes) and never mutates
+ * `obj`; returns `obj` itself when the property is absent.
+ */
+function omitPath<O>(obj: O, path: string[]): O {
+	const [key, ...rest] = path;
+
+	if (
+		obj == null ||
+		typeof obj !== 'object' ||
+		!Object.prototype.hasOwnProperty.call(obj, key)
+	) {
+		return obj;
+	}
+
+	const copy = Object.assign(Object.create(Object.getPrototypeOf(obj)), obj);
+
+	if (rest.length === 0) {
+		delete copy[key];
+	} else {
+		const child = omitPath(obj[key], rest);
+
+		if (child === obj[key]) {
+			return obj;
+		}
+
+		copy[key] = child;
+	}
+
+	return copy;
+}
 
 @injectable()
 export abstract class DBService<T extends DBObject<any, any>>
@@ -29,7 +69,47 @@ export abstract class DBService<T extends DBObject<any, any>>
 
 	constructor() {
 		super();
-		this.existence = new Subject<ExistenceEvent<T>>();
+		// Shared by every tenant: subscribers only get their own tenant's
+		// records and run in their own tenant context (see TenantScopedSubject).
+		this.existence = new TenantScopedSubject<ExistenceEvent<T>>(
+			existenceEventTenantId
+		);
+	}
+
+	/** Whether this service's records belong to tenants (have `tenantId`). */
+	protected get isTenantScoped(): boolean {
+		const schema = this.Model?.schema;
+		return schema != null && isTenantSchema(schema);
+	}
+
+	/**
+	 * `conditions` limited to the current tenant. The tenant plugin adds the
+	 * same filter to every query; it is written out here too, so reading a
+	 * service shows that it is tenant-scoped. Throws without a tenant.
+	 */
+	protected tenantScoped<C extends object>(conditions: C | null | undefined): C {
+		const base = (conditions ?? {}) as C;
+
+		if (!this.isTenantScoped || TenantContext.isSystem()) {
+			return base;
+		}
+
+		return {
+			...base,
+			tenantId: TenantContext.requireTenantId(this.DBObject?.modelName),
+		};
+	}
+
+	/** A create object stamped with the current tenant (system work keeps its own). */
+	protected withTenant<C extends object>(createObject: C): C {
+		if (!this.isTenantScoped || TenantContext.isSystem()) {
+			return createObject;
+		}
+
+		return {
+			...createObject,
+			tenantId: TenantContext.requireTenantId(this.DBObject?.modelName),
+		};
 	}
 
 	get(id: T['id']): Observable<T | null> {
@@ -75,7 +155,11 @@ export abstract class DBService<T extends DBObject<any, any>>
 
 		this.log.info({ objectId: id, callId }, '.getCurrent(id) called');
 
-		const obj = await this.Model.findById(id).lean().exec();
+		const obj = await this.Model.findOne(
+			this.tenantScoped({ _id: this.getObjectId(id) }),
+		)
+			.lean()
+			.exec();
 
 		return this.parse(obj as RawObject<T>);
 	}
@@ -118,11 +202,13 @@ export abstract class DBService<T extends DBObject<any, any>>
 			'.getCurrentMultiple(ids) called'
 		);
 
-		const objs = await this.Model.find({
-			_id: {
-				$in: _.map(ids, (id) => this.getObjectId(id)),
-			},
-		})
+		const objs = await this.Model.find(
+			this.tenantScoped({
+				_id: {
+					$in: _.map(ids, (id) => this.getObjectId(id)),
+				},
+			}),
+		)
 			.lean()
 			.exec();
 
@@ -132,17 +218,28 @@ export abstract class DBService<T extends DBObject<any, any>>
 	async create(createObject: CreateObject<T>): Promise<T> {
 		const callId = uuid();
 
-		this.log.info({ callId, createObject }, '.create(createObject) called');
+		const loggableCreateObject = this.omitHiddenFields(createObject);
+
+		this.log.info(
+			{ callId, createObject: loggableCreateObject },
+			'.create(createObject) called'
+		);
 
 		let object;
 
 		try {
-			const document = await this.Model.create(createObject);
+			await this.beforeCreate(createObject);
 
-			object = this.parse(document.toObject() as RawObject<T>);
+			const document = await this.Model.create(
+				this.withTenant(createObject),
+			);
+
+			object = this.parse(
+				this.omitHiddenFields(document.toObject()) as RawObject<T>
+			);
 		} catch (error) {
 			this.log.error(
-				{ callId, createObject, error },
+				{ callId, createObject: loggableCreateObject, error },
 				'.create(createObject) thrown error!'
 			);
 			throw error;
@@ -156,11 +253,69 @@ export abstract class DBService<T extends DBObject<any, any>>
 		});
 
 		this.log.info(
-			{ callId, createObject, object },
+			{ callId, createObject: loggableCreateObject, object },
 			'.create(createObject) created object'
 		);
 
 		return object;
+	}
+
+	/**
+	 * Runs before every `create` (also `super.create` of a subclass); throw to
+	 * refuse it. Services override it, e.g. for plan limits.
+	 */
+	protected async beforeCreate(_createObject: CreateObject<T>): Promise<void> {
+		// nothing by default: services override it
+	}
+
+	/**
+	 * Returns a copy of `obj` without the fields the schema marks
+	 * as `select: false` (e.g. password hashes). Such fields are hidden from
+	 * queries, but they are still present on a freshly created document and on
+	 * the create input, so they must be stripped before logging or returning.
+	 * `obj` (including nested class instances) is never mutated, so the hash
+	 * still reaches the model.
+	 */
+	protected omitHiddenFields<O extends object>(obj: O): O {
+		const hiddenFields = this.collectHiddenPaths(this.Model?.schema);
+
+		return hiddenFields.reduce(
+			(result, field) => omitPath(result, field.split('.')),
+			obj
+		);
+	}
+
+	/**
+	 * Collects dotted names of all `select: false` paths, descending into
+	 * single embedded schemas (document arrays are not covered).
+	 */
+	private collectHiddenPaths(schema: any, prefix = '', depth = 0): string[] {
+		const paths = schema?.paths;
+
+		if (!paths || depth > 5) {
+			return [];
+		}
+
+		const hidden: string[] = [];
+
+		for (const name of Object.keys(paths)) {
+			const path = paths[name];
+			const fullName = prefix + name;
+
+			if (path?.options?.select === false) {
+				hidden.push(fullName);
+			} else if (path?.schema && !path.$isMongooseDocumentArray) {
+				hidden.push(
+					...this.collectHiddenPaths(
+						path.schema,
+						`${fullName}.`,
+						depth + 1
+					)
+				);
+			}
+		}
+
+		return hidden;
 	}
 
 	/**
@@ -176,7 +331,9 @@ export abstract class DBService<T extends DBObject<any, any>>
 		this.log.info({ callId }, '.removeAll() called!');
 
 		try {
-			await this.Model.remove({}).exec();
+			await this.Model.deleteMany(this.tenantScoped({})).exec();
+			// a removed login loses its access now (tenant/account-cache.ts)
+			forgetCachedAccount();
 		} catch (err) {
 			this.log.error({ callId, err }, '.removeAll() thrown error!');
 			throw err;
@@ -201,11 +358,14 @@ export abstract class DBService<T extends DBObject<any, any>>
 		let lastValue: T | null;
 
 		try {
-			const lastValueRaw = (await this.Model.findByIdAndRemove(objectId)
+			const lastValueRaw = (await this.Model.findOneAndDelete(
+				this.tenantScoped({ _id: this.getObjectId(objectId) }),
+			)
 				.lean()
 				.exec()) as RawObject<T>;
 
 			lastValue = this.parse(lastValueRaw);
+			forgetCachedAccount(String(objectId));
 		} catch (err) {
 			this.log.error(
 				{ callId, objectId, err },
@@ -252,9 +412,12 @@ export abstract class DBService<T extends DBObject<any, any>>
 		try {
 			lastValues = await this.find(conditions);
 
-			await this.Model.deleteMany({
-				_id: { $in: lastValues.map((o) => this.getObjectId(o.id)) },
-			}).exec();
+			await this.Model.deleteMany(
+				this.tenantScoped({
+					_id: { $in: lastValues.map((o) => this.getObjectId(o.id)) },
+				}),
+			).exec();
+			lastValues.forEach((o) => forgetCachedAccount(String(o.id)));
 		} catch (err) {
 			this.log.error(
 				{ callId, conditions, err },
@@ -290,13 +453,13 @@ export abstract class DBService<T extends DBObject<any, any>>
 	 * @memberof DBService
 	 */
 	async removeMultipleByIds(ids: T['id'][]): Promise<void> {
-		this.Model.update(
-			{
+		await this.Model.updateMany(
+			this.tenantScoped({
 				_id: { $in: ids.map((id) => this.getObjectId(id)) },
-			},
-			{ isDeleted: true },
-			{ multi: true }
+			}),
+			{ isDeleted: true }
 		).exec();
+		ids.forEach((id) => forgetCachedAccount(String(id)));
 	}
 
 	async find(conditions: FindObject<RawObject<T>>): Promise<T[]> {
@@ -308,7 +471,7 @@ export abstract class DBService<T extends DBObject<any, any>>
 
 		try {
 			const documents = (await this.Model.find(
-				conditions == null ? {} : conditions
+				this.tenantScoped(conditions),
 			)
 				.lean()
 				.exec()) as RawObject<T>[];
@@ -338,7 +501,7 @@ export abstract class DBService<T extends DBObject<any, any>>
 		let result: T;
 
 		try {
-			const obj = (await this.Model.findOne(conditions)
+			const obj = (await this.Model.findOne(this.tenantScoped(conditions))
 				.lean()
 				.exec()) as RawObject<T>;
 
@@ -374,8 +537,8 @@ export abstract class DBService<T extends DBObject<any, any>>
 			beforeUpdateObject = await this.getCurrent(objectId);
 
 			if (beforeUpdateObject != null) {
-				const obj = (await this.Model.findByIdAndUpdate(
-					objectId,
+				const obj = (await this.Model.findOneAndUpdate(
+					this.tenantScoped({ _id: this.getObjectId(objectId) }),
 					updateObj as any,
 					{ new: true }
 				)
@@ -433,9 +596,16 @@ export abstract class DBService<T extends DBObject<any, any>>
 		try {
 			lastValues = await this.find(findObj);
 
-			await this.Model.updateMany(findObj, updateObj, {
+			const result = await this.Model.updateMany(this.tenantScoped(findObj), updateObj, {
 				new: true,
 			}).exec();
+
+			// The write checks `findObj` again. When it matched nothing (a
+			// concurrent write changed the objects since the read above),
+			// nothing was updated: return no objects and send no events.
+			if (result != null && result.matchedCount === 0) {
+				lastValues = [];
+			}
 
 			updatedObjects = await this.getCurrentMultiple(
 				_.map(lastValues, (value) => value.id)
@@ -474,6 +644,65 @@ export abstract class DBService<T extends DBObject<any, any>>
 		);
 
 		return updatedObjects;
+	}
+
+	/**
+	 * Updates the first object matching `findObj` in one atomic write
+	 * (`findOneAndUpdate`) and sends an update event for it. Unlike
+	 * `updateMultiple`, which reads before it writes, the result is the
+	 * write's own answer: an object only when this write changed it.
+	 *
+	 * @returns the object after the write, or null when nothing matched
+	 */
+	async updateOne(
+		findObj: FindObject<T>,
+		updateObj: UpdateObject<T>
+	): Promise<T | null> {
+		const callId = uuid();
+		this.log.info(
+			{ callId, findObj, updateObj },
+			'.updateOne(findObj, updateObj) called'
+		);
+
+		let lastValue: T | null;
+		let updatedObject: T | null = null;
+
+		try {
+			// The object as it was right before this write
+			lastValue = this.parse(
+				(await this.Model.findOneAndUpdate(findObj, updateObj, {
+					returnDocument: 'before',
+				})
+					.lean()
+					.exec()) as RawObject<T> | null
+			);
+
+			if (lastValue != null) {
+				updatedObject = await this.getCurrent(lastValue.id);
+			}
+		} catch (err) {
+			this.log.error(
+				{ callId, findObj, updateObj, err },
+				'.updateOne(findObj, updateObj) thrown error!'
+			);
+			throw err;
+		}
+
+		if (lastValue != null) {
+			this.existence.next({
+				id: lastValue.id,
+				lastValue,
+				value: updatedObject,
+				type: ExistenceEventType.Updated,
+			});
+		}
+
+		this.log.info(
+			{ callId, findObj, updateObj, lastValue, updatedObject },
+			'.updateOne(findObj, updateObj) done'
+		);
+
+		return updatedObject;
 	}
 
 	async updateMultipleByIds(
@@ -532,7 +761,9 @@ export abstract class DBService<T extends DBObject<any, any>>
 		let count: number;
 
 		try {
-			count = (await this.Model.countDocuments(findObj).exec()) as number;
+			count = (await this.Model.countDocuments(
+				this.tenantScoped(findObj),
+			).exec()) as number;
 		} catch (err) {
 			this.log.error(
 				{ callId, findObj, err },
@@ -554,6 +785,9 @@ export abstract class DBService<T extends DBObject<any, any>>
 	 * @param selectFields Example { field: 1 } = true, { field: 0 } = false.
 	 */
 	async findAll(selectFields: any = {}) {
-		return this.Model.find({}).select(selectFields).lean().exec();
+		return this.Model.find(this.tenantScoped({}))
+			.select(selectFields)
+			.lean()
+			.exec();
 	}
 }
