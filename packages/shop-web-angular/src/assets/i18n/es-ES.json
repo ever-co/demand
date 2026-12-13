@@ -12,11 +12,13 @@
 	"SELECT_YOUR_LOCATION": "Selecciona tu ubicación",
 	"TAKEAWAY": "Para retirar",
 	"Details": "Detalles",
-	"Delivery from": "Delivery desde",
+	"Delivery from": "Entrega desde",
 	"WHAT_IS_YOUR_ADDRESS": "Cuál es tu dirección?",
 	"FOR": "para",
+	"HOME": "Inicio",
 	"MESSAGE_POP_UP": {
 		"CANCEL_ORDER": "¡En solo 5-10 minutos degustarás esta deliciosa comida!",
+		"OK": "OK",
 		"CANCEL": "Cancelar",
 		"CONFIRMATION": "Confirmación",
 		"WRONG_CODE_TRY_AGAIN": "Código erroneo, pruebe de nuevo",
@@ -43,7 +45,10 @@
 			"BUY_FOR": "Comprar por",
 			"DETAILS": "Detalles",
 			"DELIVERY_FROM": "Entrega desde",
-			"TAKEOUT_FROM": "Para retirar en"
+			"TAKEOUT_FROM": "Para retirar en",
+			"BACK": "Atrás",
+			"PREVIOUS_IMAGE": "Desplazar miniaturas a la izquierda",
+			"NEXT_IMAGE": "Desplazar miniaturas a la derecha"
 		}
 	},
 	"LOG_IN_VIEW": {
@@ -54,6 +59,8 @@
 		"THANKS_FOR_REGISTERING": "¡Gracias por registrarte!",
 		"WHAT_YOU_SEE_IS_WHAT_YOU_GET": "Lo que ves es lo que tienes.",
 		"INVITE_CODE": "Codigo de invitacion",
+		"CONTINUE_WITH_FACEBOOK": "Continuar con Facebook",
+		"CONTINUE_WITH_GOOGLE": "Continuar con Google",
 		"NOTIFICATION_MESSAGE": {
 			"WRONG_CODE_TRY_AGAIN": "Código erroneo, pruebe de nuevo",
 			"TO_BE_INVITED_ALLOW_GPS": "Para ser invitado habilite GPS"
@@ -81,6 +88,7 @@
 		"PRODUCTS": "Productos",
 		"ORDERS": "Pedidos",
 		"ORDER_ID": "Identificador de Pedido:",
+		"NOTES": "Notas:",
 		"SHOW_CARRIER_ON_MAP": "Mostrar operador en el mapa",
 		"ORER_TYPE": {
 			"DELIVERY": "Entrega",

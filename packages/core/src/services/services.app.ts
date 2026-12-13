@@ -4,16 +4,15 @@ import https from 'https';
 import http from 'http';
 import path from 'path';
 import pem from 'pem';
-import bodyParser from 'body-parser';
 import cors from 'cors';
 import passport from 'passport';
 import methodOverride from 'method-override';
 import errorhandler from 'errorhandler';
-import socketIO from 'socket.io';
+import { Server as SocketIOServer } from 'socket.io';
 import express from 'express';
 import mongoose from 'mongoose';
 import morgan from 'morgan';
-import exphbs from 'express-handlebars';
+import { create as createHandlebars } from 'express-handlebars';
 import { createEverLogger } from '../helpers/Log';
 import IService, { ServiceSymbol } from './IService';
 import { IRoutersManager } from '@pyro/io';
@@ -21,27 +20,28 @@ import { WarehousesService } from './warehouses';
 import { SocialStrategiesService } from './users';
 import { env } from '../env';
 import { getModel } from '@pyro/db-server';
-import Bluebird from 'bluebird';
 import { AdminsService } from './admins';
 import ipstack = require('ipstack');
 import requestIp = require('request-ip');
-import { ConnectionOptions, createConnection } from 'typeorm';
 import { IWarehouseCreateObject } from '@modules/server.common/interfaces/IWarehouse';
 import { getDummyImage } from '@modules/server.common/utils';
-import Admin from '@modules/server.common/entities/Admin';
-import Device from '@modules/server.common/entities/Device';
-import Carrier from '@modules/server.common/entities/Carrier';
-import Invite from '@modules/server.common/entities/Invite';
-import InviteRequest from '@modules/server.common/entities/InviteRequest';
-import Order from '@modules/server.common/entities/Order';
-import Product from '@modules/server.common/entities/Product';
-import ProductsCategory from '@modules/server.common/entities/ProductsCategory';
-import User from '@modules/server.common/entities/User';
-import Warehouse from '@modules/server.common/entities/Warehouse';
-import Promotion from '@modules/server.common/entities/Promotion';
 import { ConfigService } from '../config/config.service';
+import { firstAdminPassword } from './admins/firstAdminPassword';
+import { syncSuperAdmin } from './admins/super-admin';
+import { stripProtectedFields } from './stripProtectedFields';
+import {
+	getTypeORMEntities,
+	initTypeORMDataSource,
+	dbTlsOptions,
+} from '../helpers/typeorm';
+import { runMigrations } from '../migrations/run-migrations';
+import { TenantContext } from '../tenant/tenant-context';
+import { tenantDirectory } from '../tenant/tenant-directory';
+import { tenantHttpMiddleware } from '../tenant/tenant-http.middleware';
+import { getModel as getTenantModel } from '@pyro/db-server/model';
+import Tenant from '@modules/server.common/entities/Tenant';
 
-const conf = require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 // local IPs
 const INTERNAL_IPS = ['127.0.0.1', '::1'];
@@ -98,124 +98,61 @@ export class ServicesApp {
 	}
 
 	static getEntities() {
-		const entities = [
-			Admin,
-			Carrier,
-			Device,
-			Invite,
-			InviteRequest,
-			Order,
-			Product,
-			ProductsCategory,
-			User,
-			Warehouse,
-			Promotion,
-		];
-		return entities;
+		return getTypeORMEntities();
 	}
 
+	/**
+	 * Creates the TypeORM connection our repositories use (see
+	 * helpers/typeorm.ts). NestJS creates its own one in app.module.ts.
+	 */
 	static async CreateTypeORMConnection() {
-
 		console.log('Creating TypeORM Connection...');
 
 		const typeORMLog = createEverLogger({ name: 'TypeORM' });
 
-		// list of entities for which Repositories will be created in TypeORM
-		const entities = ServicesApp.getEntities();
-
-		const isSSL = process.env.DB_SSL_MODE && process.env.DB_SSL_MODE !== 'false';
-
-		// let's temporary save Cert in ./tmp/logs folder because we have write access to it
-		let sslCertPath = `${env.LOGS_PATH}/ca-certificate.crt`;
-
-		console.log(`Using temp SSL Cert Path: ${sslCertPath}`);
-
-        if (isSSL) {
-			const base64data = process.env.DB_CA_CERT;
-			const buff = Buffer.from(base64data, 'base64');
-			const sslCert = buff.toString('ascii');
-			fs.writeFileSync(sslCertPath, sslCert);
-		}
-
-		// This is special connection we create during "bootstrap" of the system that is needed for our Repositories to use
-		// We also using another "default" connection defined in app.module.ts
-		// using `TypeOrmModule.forRoot(connectionSettings)` which will be used in other places.
-		const connectionSettings: ConnectionOptions =
-			{
-				// Note: do not change this connection name
-				name: 'typeorm',
-				// TODO: put this into settings (it's mongo only during testing of TypeORM integration!)
-				type: 'mongodb',
-				url: env.DB_URI,
-				ssl: isSSL,
-				sslCA: isSSL ? [sslCertPath] : undefined,
-				host: process.env.DB_HOST || 'localhost',
-				username: process.env.DB_USER,
-          		password: process.env.DB_PASS,
-          		database: process.env.DB_NAME || 'ever_development',
-				port: process.env.DB_PORT ? parseInt(process.env.DB_PORT, 10) : 27017,
-				entities,
-				synchronize: true,
-				useNewUrlParser: true,
-				// autoReconnect: true,
-				// reconnectTries: Number.MAX_VALUE,
-				// poolSize: ServicesApp._poolSize,
-				connectTimeoutMS: ServicesApp._connectTimeoutMS,
-				logging: true,
-				logger: 'file', // Removes console logging, instead logs all queries in a file ormlogs.log
-				useUnifiedTopology: true,
-			};
-
-		const conn = await createConnection(connectionSettings);
+		const dataSource = await initTypeORMDataSource();
 
 		console.log(
-			`TypeORM DB connection created. DB connected: ${conn.isConnected}`
+			`TypeORM DB connection created. DB connected: ${dataSource.isInitialized}`
 		);
 
 		typeORMLog.info(
-			`TypeORM DB connection created. DB connected: ${conn.isConnected}`
+			`TypeORM DB connection created. DB connected: ${dataSource.isInitialized}`
 		);
 
-		return conn;
+		return dataSource;
 	}
 
-	private _gracefulExit() {
+	private _gracefulExit = async () => {
 		try {
 			if (this.db != null) {
-				this.db.close(() => {
-					this.log.info(
-						'Mongoose default connection with DB :' +
-							this.db_server +
-							' is disconnected through app termination'
-					);
-					process.exit(0);
-				});
+				await this.db.close();
+				this.log.info(
+					'Mongoose default connection with DB :' +
+						this.db_server +
+						' is disconnected through app termination'
+				);
 			}
 		} catch (err) {
-			process.exit(0);
+			// exit anyway
 		}
-	}
+		process.exit(0);
+	};
 
 	private async _connectDB() {
 		try {
 
-			const isSSL = process.env.DB_SSL_MODE && process.env.DB_SSL_MODE !== 'false';
+			// DB_SSL_MODE / DB_CA_CERT, else whatever DB_URI says (helpers/typeorm.ts)
+			const tlsOptions = dbTlsOptions();
 
-			// let's temporary save Cert in ./tmp/logs folder because we have write access to it
-			let sslCertPath = `${env.LOGS_PATH}/ca-certificate.crt`;
-
-			console.log(`Using temp SSL Cert Path: ${sslCertPath}`);
-
-        	if (isSSL) {
-				const base64data = process.env.DB_CA_CERT;
-				const buff = Buffer.from(base64data, 'base64');
-				const sslCert = buff.toString('ascii');
-				fs.writeFileSync(sslCertPath, sslCert);
+			if (tlsOptions.tlsCAFile) {
+				console.log(
+					`Using temp SSL Cert Path: ${tlsOptions.tlsCAFile}`,
+				);
 			}
 
 			const connectionOptions: mongoose.ConnectOptions = {
-				ssl: isSSL,
-				sslCA: isSSL ? sslCertPath : undefined,
+				...tlsOptions,
 				user: process.env.DB_USER,
           		pass: process.env.DB_PASS,
           		dbName: process.env.DB_NAME || 'ever_development',
@@ -267,8 +204,30 @@ export class ServicesApp {
 
 		this.log.info({ db: this.db_server }, 'Connected to DB');
 
+		// Before the models compile (they create their indexes then): records
+		// without a tenant go to the default tenant, old unique indexes become
+		// per-tenant ones.
+		const { defaultTenantId } = await runMigrations(this.db, (message) => {
+			console.log(`Migration: ${message}`);
+			this.log.info(message);
+		});
+
+		tenantDirectory.setDefaultTenantId(defaultTenantId);
+
+		if (!env.MULTI_TENANT) {
+			// single-tenant install: whatever runs without a tenant runs in the default one
+			TenantContext.setFallbackTenantId(defaultTenantId);
+		}
+
+		console.log(
+			`Tenancy: ${env.MULTI_TENANT ? 'multi-tenant' : 'single-tenant'}, default tenant ${defaultTenantId}`,
+		);
+
 		await this._registerModels();
-		await this._registerEntityAdministrator();
+		await TenantContext.runInTenant(defaultTenantId, () =>
+			this._registerEntityAdministrator(defaultTenantId),
+		);
+		await syncSuperAdmin(this.log);
 		this._passportSetup();
 		await this._startExpress();
 		await this._startSocketIO();
@@ -293,24 +252,48 @@ export class ServicesApp {
 	 * @private
 	 * @memberof ServicesApp
 	 */
-	private async _registerEntityAdministrator() {
-		const adminEmail = 'admin@ever.co'; // TODO: put to config
-		const adminPassword = 'admin'; // TODO: put to config
+	private async _registerEntityAdministrator(defaultTenantId: string) {
+		const adminEmail = env.ADMIN_EMAIL;
+		const adminPassword = firstAdminPassword(env, process.env.DEMO === 'true');
 
-		const adminCollectionCount = await this._adminsService.count({
-			email: adminEmail,
-		});
+		// admin emails are unique across tenants
+		const adminCollectionCount = await TenantContext.runAsSystem(
+			'is the first admin email taken in any tenant',
+			() =>
+				this._adminsService.count({
+					email: adminEmail,
+				})
+		);
 
 		if (adminCollectionCount === 0) {
-			this._adminsService.register({
-				admin: {
-					email: adminEmail,
-					name: 'Admin',
-					hash: null,
-					pictureUrl: getDummyImage(300, 300, 'A'),
+			if (!adminPassword) {
+				this.log.error(
+					`No admin "${adminEmail}" exists yet and ADMIN_PASSWORD is not set: set ADMIN_PASSWORD to create the first admin (production has no default password).`
+				);
+				return;
+			}
+			// owner of the default tenant; platform super-admin only by
+			// SUPER_ADMIN_EMAIL (syncSuperAdmin), never by being the first admin
+			const admin = await this._adminsService.register(
+				{
+					admin: {
+						email: adminEmail,
+						name: 'Admin',
+						hash: null,
+						pictureUrl: getDummyImage(300, 300, 'A'),
+					},
+					password: adminPassword,
 				},
-				password: adminPassword,
-			});
+				{ role: 'owner', isSuperAdmin: false },
+			);
+
+			await (getTenantModel(Tenant) as any)
+				.updateOne(
+					{ _id: defaultTenantId, ownerId: { $exists: false } },
+					{ $set: { ownerId: admin.id } },
+				)
+				.exec();
+			tenantDirectory.invalidate({ id: defaultTenantId });
 		}
 	}
 
@@ -343,7 +326,7 @@ export class ServicesApp {
 	}
 
 	private async _registerModels() {
-		await (<any>Bluebird).map(this.services, async (service) => {
+		await Promise.all(this.services.map(async (service) => {
 			const obj = (service as any).DBObject;
 
 			if (obj != null) {
@@ -356,13 +339,13 @@ export class ServicesApp {
 					await model.createIndexes();
 				}
 			}
-		});
+		}));
 	}
 
 	private async _startExpress() {
 		this.expressApp = (<any>express)();
 
-		const hbs = exphbs.create({
+		const hbs = createHandlebars({
 			extname: '.hbs',
 			defaultLayout: 'main',
 			layoutsDir: path.join('res', 'views', 'layouts'),
@@ -431,11 +414,9 @@ export class ServicesApp {
 			})
 		);
 
-		this.expressApp.use(bodyParser.urlencoded({ extended: false }));
-		this.expressApp.use(bodyParser.json());
-		this.expressApp.use(
-			bodyParser.json({ type: 'application/vnd.api+json' })
-		);
+		this.expressApp.use(express.urlencoded({ extended: false }));
+		this.expressApp.use(express.json());
+		this.expressApp.use(express.json({ type: 'application/vnd.api+json' }));
 
 		const mo: any = methodOverride;
 
@@ -445,6 +426,8 @@ export class ServicesApp {
 		this.expressApp.use(morgan('dev'));
 		this.expressApp.use(passport.initialize());
 		this.expressApp.use(requestIp.mw());
+		// the routes below run in the tenant of the request
+		this.expressApp.use(tenantHttpMiddleware);
 
 		if (this.expressApp.get('environment') === 'development') {
 			const eh: any = errorhandler;
@@ -483,9 +466,24 @@ export class ServicesApp {
 
 		// TODO: why is this here? It should be in some Nest Controller
 		this.expressApp.post('/warehouse/create', async (req, res) => {
-			const warehouseCreateObject: IWarehouseCreateObject = JSON.parse(
-				req.body.warehouse
-			);
+			// creates a store in the tenant of the request: its admins only
+			const actor = TenantContext.actor();
+
+			if (actor?.role !== 'admin') {
+				res.status(401).json({ message: 'Log in as an admin' });
+				return;
+			}
+
+			if (!actor.isSuperAdmin && actor.tenantRole === 'staff') {
+				res.status(403).json({ message: 'Staff cannot add stores' });
+				return;
+			}
+
+			// server-side fields (hash, flags, tenant, id) never come from the request
+			const warehouseCreateObject = stripProtectedFields(
+				JSON.parse(req.body.warehouse),
+				{ create: true },
+			) as IWarehouseCreateObject;
 
 			const warehouse = await this.warehousesService.create(
 				warehouseCreateObject
@@ -508,8 +506,6 @@ export class ServicesApp {
 				httpsPort,
 				httpPort,
 				environment,
-				'process.env': process.env,
-				dotenv: conf,
 			},
 			'Express server prepare to listen'
 		);
@@ -614,11 +610,17 @@ export class ServicesApp {
 	}
 
 	private async _startSocketIO() {
-		const so: any = socketIO;
-		const ioHttps = so(this.httpsServer);
-		const ioHttp = so(this.httpServer);
+		// Same CORS policy as the express routes above: the apps run on other
+		// origins and socket.io (v3+) refuses cross-origin requests unless
+		// it is told otherwise.
+		const options = { cors: { origin: true, credentials: true } };
 
-		await this.routersManager.startListening(ioHttps);
+		if (this.httpsServer) {
+			const ioHttps = new SocketIOServer(this.httpsServer, options);
+			await this.routersManager.startListening(ioHttps);
+		}
+
+		const ioHttp = new SocketIOServer(this.httpServer, options);
 		await this.routersManager.startListening(ioHttp);
 	}
 

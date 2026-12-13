@@ -1,6 +1,6 @@
 <div class="content auth">
 	<div class="formContent">
-		<div class="logo"><img src="{{ authLogo }}" /></div>
+		<div class="logo"><img src="{{ authLogo }}" alt="" /></div>
 		<h2 class="title">
 			{{
 				'LOG_IN_VIEW.BY_LOCATION_VIEW.WHAT_IS_YOUR_ADDRESS' | translate
@@ -27,7 +27,7 @@
 		-->
 
 		<div class="row">
-			<div class="col offset-lg-3 col-lg-3 mr-4">
+			<div class="col offset-lg-3 col-lg-3 me-4">
 				<es-location-form
 					(continue)="login()"
 					#locationForm
@@ -37,7 +37,7 @@
 				></es-location-form>
 			</div>
 
-			<div class="col col-lg-3 ml-4">
+			<div class="col col-lg-3 ms-4">
 				<ngx-google-map
 					[mapCoordEvent]="mapCoordEmitter"
 					[mapGeometryEvent]="mapGeometryEmitter"

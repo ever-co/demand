@@ -4,6 +4,7 @@
 			*ngIf="!order?.isPaid && !userCard"
 			class="button button-assertive border-color-brand col-100"
 			(click)="toPaymentStage()"
+			[disabled]="paying || waitingForStripeCurrency"
 		>
 			<span>{{ 'BUY_POPUP.BUTTONS.PAY_NOW' | translate }}</span>
 		</button>
@@ -11,6 +12,7 @@
 		<button
 			class="button button-assertive border-color-brand col-100"
 			(click)="payWithUserCard()"
+			[disabled]="paying"
 			*ngIf="!order?.isPaid && userCard"
 		>
 			<span

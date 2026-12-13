@@ -21,6 +21,8 @@ import IGeoLocation, {
 import User from '@modules/server.common/entities/User';
 import Utils from '@modules/server.common/utils';
 import GeoLocation from '@modules/server.common/entities/GeoLocation';
+import { escapeRegExp } from 'lodash';
+import { assertOwnStore } from '../../helpers/storeCustomer';
 
 @Resolver('Warehouse')
 export class WarehouseResolver {
@@ -70,6 +72,9 @@ export class WarehouseResolver {
 
 	@Query()
 	async countStoreCustomers(_, { storeId }: { storeId: string }) {
+		// a store login counts its own store's customers only (T-3096)
+		assertOwnStore(storeId);
+
 		const storeOrders = await this._warehousesOrdersService
 			.get(storeId)
 			.pipe(first())
@@ -195,6 +200,9 @@ export class WarehouseResolver {
 		_,
 		{ storeId }: { storeId: string }
 	): Promise<User[]> {
+		// a store login lists its own store's customers only (T-3096)
+		assertOwnStore(storeId);
+
 		return this._warehousesUsersService.getPromise(storeId);
 	}
 
@@ -213,14 +221,17 @@ export class WarehouseResolver {
 			geoLocation,
 		}: { searchName: string; geoLocation: IGeoLocation }
 	) {
+		// Match the typed or scanned text literally: a raw regex breaks on '(' or '['.
+		const pattern = escapeRegExp(String(searchName ?? '').trim());
+
 		const count = await this._warehousesService.Model.find({
-			name: { $regex: searchName, $options: 'i' },
+			name: { $regex: pattern, $options: 'i' },
 		})
 			.countDocuments()
 			.exec();
 
 		let merchants = await this._warehousesService.getMerchants(
-			{ name: { $regex: searchName, $options: 'i' } },
+			{ name: { $regex: pattern, $options: 'i' } },
 			{ skip: 0, limit: count }
 		);
 
@@ -255,12 +266,18 @@ export class WarehouseResolver {
 		{
 			storeId,
 			geoLocation,
+			token,
 		}: {
 			storeId: string;
 			geoLocation: IGeoLocationCreateObject;
+			token: string;
 		}
 	) {
-		return this._warehousesService.updateGeoLocation(storeId, geoLocation);
+		return this._warehousesService.updateGeoLocation(
+			storeId,
+			geoLocation,
+			token
+		);
 	}
 
 	@Mutation()
@@ -274,6 +291,12 @@ export class WarehouseResolver {
 	@Mutation()
 	async removeWarehousesByIds(_, { ids }: { ids: string[] }) {
 		return this._warehousesService.removeMultipleByIds(ids);
+	}
+
+	/** Guarded like `devices` (GRAPHQL_FIELD_ACCESS): the ids lead to the push channels. */
+	@ResolveField('devicesIds')
+	getDevicesIds(parent: { devicesIds?: string[] }): string[] {
+		return parent?.devicesIds ?? [];
 	}
 
 	@ResolveField('devices')

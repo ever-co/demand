@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import ICarrier from '@modules/server.common/interfaces/ICarrier';
 import IOrder from '@modules/server.common/interfaces/IOrder';
 import { OrderRouter } from '@modules/client.common.angular2/routers/order-router.service';
@@ -9,13 +9,17 @@ import { ILocaleMember } from '@modules/server.common/interfaces/ILocale';
 import { ProductLocalesService } from '@modules/client.common.angular2/locale/product-locales.service';
 import { Store } from '../../../services/store.service';
 import { first, takeUntil } from 'rxjs/operators';
-import { Subject } from 'rxjs';
-import { NavController } from '@ionic/angular';
-import { environment } from 'environments/environment';
+import { firstValueFrom, Subject } from 'rxjs';
+import { NavController } from '@ionic/angular/nav-controller';
+import { environment } from '../../../environments/environment';
+import { TranslateService } from '@ngx-translate/core';
+import { isOrderNoLongerOpen } from '../../../services/order-no-longer-open';
 
 @Component({
+	standalone: false,
 	selector: 'page-get-product',
 	templateUrl: 'get-product.html',
+	changeDetection: ChangeDetectionStrategy.Eager,
 	styleUrls: ['./get-product.scss'],
 })
 export class GetProductPage implements OnDestroy {
@@ -35,7 +39,8 @@ export class GetProductPage implements OnDestroy {
 		private carrierOrdersRouter: CarrierOrdersRouter,
 		private _translateProductLocales: ProductLocalesService,
 		private store: Store,
-		private navCtrl: NavController
+		private navCtrl: NavController,
+		private translate: TranslateService,
 	) {
 		this.productsLocale =
 			this.store.language || environment.DEFAULT_LANGUAGE;
@@ -50,13 +55,13 @@ export class GetProductPage implements OnDestroy {
 		if (this.carrier && this.selectedOrder) {
 			await this.carrierOrdersRouter.updateStatus(
 				this.carrier['id'],
-				OrderCarrierStatus.CarrierPickedUpOrder
+				OrderCarrierStatus.CarrierPickedUpOrder,
 			);
 
 			this.navCtrl.navigateRoot('/main/starting-delivery');
 		} else {
 			// TODO: replace with popup
-			alert('Try again!');
+			alert(await firstValueFrom(this.translate.get('COMMON.TRY_AGAIN')));
 		}
 		this.disabledButtons = false;
 	}
@@ -66,13 +71,13 @@ export class GetProductPage implements OnDestroy {
 			await this.carrierOrdersRouter.selectedForDelivery(
 				this.carrier['id'],
 				[this.selectedOrder['id']],
-				this.orderCarrierCompetition
+				this.orderCarrierCompetition,
 			);
 
 			this.navCtrl.navigateRoot('/main/starting-delivery');
 		} else {
 			// TODO: replace with popup
-			alert('Try again!');
+			alert(await firstValueFrom(this.translate.get('COMMON.TRY_AGAIN')));
 		}
 		this.disabledButtons = false;
 	}
@@ -87,7 +92,7 @@ export class GetProductPage implements OnDestroy {
 			this.unselectOrder();
 		} else {
 			// 	// TODO: replace with popup
-			alert('Try again!');
+			alert(await firstValueFrom(this.translate.get('COMMON.TRY_AGAIN')));
 		}
 		this.disabledButtons = false;
 	}
@@ -106,40 +111,52 @@ export class GetProductPage implements OnDestroy {
 				populateWarehouse: true,
 			})
 			.pipe(takeUntil(this.destroy$))
-			.subscribe((o) => {
-				this.orderCarrierCompetition =
-					o.warehouse['carrierCompetition'];
+			.subscribe({
+				// the server ends (or refuses) the stream once the order is no
+				// longer this carrier's (another carrier picked it up first,
+				// T-3089): its only button goes back to the work list. (Leaving
+				// the page completes it too, which changes nothing then.)
+				error: (err) => {
+					if (isOrderNoLongerOpen(err)) {
+						this.isTakenFromAnotherCarrier = true;
+					}
+				},
+				complete: () => (this.isTakenFromAnotherCarrier = true),
+				next: (o) => {
+					this.orderCarrierCompetition =
+						o.warehouse['carrierCompetition'];
 
-				this.isTakenFromAnotherCarrier =
-					!!o.carrierId &&
-					o.carrierId !== this.carrier._id &&
-					o.carrierStatus >
-						(this.orderCarrierCompetition
-							? OrderCarrierStatus.CarrierSelectedOrder
-							: OrderCarrierStatus.NoCarrier);
+					this.isTakenFromAnotherCarrier =
+						!!o.carrierId &&
+						o.carrierId !== this.carrier._id &&
+						o.carrierStatus >
+							(this.orderCarrierCompetition
+								? OrderCarrierStatus.CarrierSelectedOrder
+								: OrderCarrierStatus.NoCarrier);
 
-				this.selectedOrder = o;
-				this.store.selectedOrder = o;
-				this.disabledButtons = false;
-				const imageUrls = [];
-				const titles = [];
-				this.selectedOrder.products.forEach((x) => {
-					x.product.images.forEach((x) => {
-						if (x.locale.match(this.productsLocale)) {
-							imageUrls.push(x.url);
-						}
+					this.selectedOrder = o;
+					this.store.selectedOrder = o;
+					this.disabledButtons = false;
+					const imageUrls = [];
+					const titles = [];
+					this.selectedOrder.products.forEach((x) => {
+						x.product.images.forEach((x) => {
+							if (x.locale.match(this.productsLocale)) {
+								imageUrls.push(x.url);
+							}
+						});
 					});
-				});
-				this.selectedOrder.products.forEach((x) => {
-					x.product.title.forEach((x) => {
-						if (x.locale.match(this.productsLocale)) {
-							titles.push(x.value);
-						}
+					this.selectedOrder.products.forEach((x) => {
+						x.product.title.forEach((x) => {
+							if (x.locale.match(this.productsLocale)) {
+								titles.push(x.value);
+							}
+						});
 					});
-				});
 
-				this.selectedProductImages = imageUrls;
-				this.selectedProductTitles = titles;
+					this.selectedProductImages = imageUrls;
+					this.selectedProductTitles = titles;
+				},
 			});
 	}
 

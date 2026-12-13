@@ -1,15 +1,14 @@
 # Open Commerce Platform
 
-[![Gitpod Ready-to-Code](https://img.shields.io/badge/Gitpod-Ready--to--Code-blue?logo=gitpod)](https://gitpod.io/#https://github.com/ever-co/ever-demand)
+[![Gitpod Ready-to-Code](https://img.shields.io/badge/Gitpod-Ready--to--Code-blue?logo=gitpod)](https://gitpod.io/#https://github.com/ever-co/demand)
 [![Join the community on Spectrum](https://withspectrum.github.io/badge/badge.svg)](https://spectrum.chat/ever)
 [![Gitter](https://badges.gitter.im/JoinChat.svg)](https://gitter.im/ever-co/ever?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge)
 [![Get help on Codementor](https://cdn.codementor.io/badges/get_help_github.svg)](https://www.codementor.io/evereq?utm_source=github&utm_medium=button&utm_term=evereq&utm_campaign=github)
 
 ## 💡 What's New
 
-We released [Ever Teams](https://github.com/ever-co/ever-teams) - an Open Work and Project Management Platform.  
-Please check <https://github.com/ever-co/ever-teams> and make it ⭐ on GitHub!  
-It's built with a React and React Native stack and connects to headless [Ever Gauzy Platform](https://github.com/ever-co/ever-gauzy) APIs.
+- 🔥🔥🔥 we just released [Ever Works](https://github.com/ever-co/works) - An open agentic runtime that autonomously researches, ships, and maintains entire businesses, 24/7. Please grab it now from <https://github.com/ever-co/works> and make it ⭐⭐⭐ on GitHub!
+- if you like Ever Demand, you should also check [Ever Gauzy](https://github.com/ever-co/gauzy) - Open Business Management Platform (ERP/CRM/HRM/ATS/PM). Please check <https://github.com/ever-co/gauzy> and make it ⭐ on GitHub!
 
 ## 🌟 What is it
 
@@ -36,8 +35,8 @@ You are welcome to check more information about the platform at our official web
 
 ## Video Intros
 
-- Introduction of both Ever Demand and Ever Gauzy platforms - [view video](https://www.loom.com/share/ff9a9b1fa3a849cca5cf68a6d502443b) (~30 min) or [download](https://media.githubusercontent.com/media/ever-co/ever-demand-docs/master/docs/assets/videos/EverDemandAndGauzyIntro.mp4)
-- Introduction to Ever Demand Mobile Shop customer experience (UX) - [view video](https://www.loom.com/share/488f774e6b6d4ee88107443ce4522f1f) (~30 min) or [download](https://media.githubusercontent.com/media/ever-co/ever-demand-docs/master/docs/assets/videos/EverDemandMobileShopIntro.mp4)
+- Introduction of both Ever Demand and Ever Gauzy platforms - [view video](https://www.loom.com/share/ff9a9b1fa3a849cca5cf68a6d502443b) (~30 min) or [download](https://media.githubusercontent.com/media/ever-co/demand-docs/master/docs/assets/videos/EverDemandAndGauzyIntro.mp4)
+- Introduction to Ever Demand Mobile Shop customer experience (UX) - [view video](https://www.loom.com/share/488f774e6b6d4ee88107443ce4522f1f) (~30 min) or [download](https://media.githubusercontent.com/media/ever-co/demand-docs/master/docs/assets/videos/EverDemandMobileShopIntro.mp4)
 
 ## ✨ Features
 
@@ -78,23 +77,23 @@ Expect _lots_ of changes and some :bug: and please be nice! :stuck_out_tongue_wi
 
 -   Full-stack [TypeScript](https://www.typescriptlang.org) - frontends and [NodeJs](https://nodejs.org)/[Nest](https://github.com/nestjs/nest) backend.
 -   Headless Commerce framework (Backend APIs/Server) developed using [Nest](https://github.com/nestjs/nest). Supports GraphQL, REST and WS Real-Time APIs (WebSockets using [Socket.io](https://socket.io) library).
--   [Ionic](https://ionicframework.com) (version 5) for Carrier Mobile App and Merchant Tablet App.
--   Shopping Mobile App built with [Ionic](https://ionicframework.com) (version 5).
--   Shopping Mobile App built with [React Native](https://github.com/facebook/react-native) using [Expo](https://github.com/expo/expo) (WIP).
--   Shopping Mobile App built with [Flutter](https://github.com/flutter/flutter) / Dart (WIP).
--   Shopping Website developed with [Angular](https://angular.io) (version 9.1) using [Angular Starter](https://github.com/gdi2290/angular-starter).
--   Admin Website developed with [Angular](https://angular.io) (version 9.1) using [ngx-admin](https://github.com/akveo/ngx-admin).
+-   [Ionic](https://ionicframework.com) (version 9) with [Capacitor](https://capacitorjs.com) (version 8) for Carrier Mobile App and Merchant Tablet App.
+-   Shopping Mobile App built with [Ionic](https://ionicframework.com) (version 9) and [Capacitor](https://capacitorjs.com) (version 8).
+-   Shopping Mobile App built with [React Native](https://github.com/facebook/react-native) using [Expo](https://github.com/expo/expo) (SDK 58), with the same features as the Ionic shopping app.
+-   Shopping Mobile App built with [Flutter](https://github.com/flutter/flutter) / Dart 3, with the same features as the Ionic shopping app.
+-   Shopping Website developed with [Angular](https://angular.dev) (version 22) with Angular Material.
+-   Admin Website developed with [Angular](https://angular.dev) (version 22) using [ngx-admin](https://github.com/akveo/ngx-admin) / [Nebular](https://akveo.github.io/nebular) (version 17).
 -   [RxJS](http://reactivex.io/rxjs) library used heavily in every part of the Platform.
 -   [InversifyJS](http://inversify.io) used for Inversion Control / Dependency Injection in most parts of the Platform. On the Backend/API we also use DI provided by [Nest](https://github.com/nestjs/nest).
--   [MongoDB](https://www.mongodb.com) Database used with [Mongoose](https://mongoosejs.com) ORM (supported MongoDB version >= 3.2; we recommend version >=4).
+-   [MongoDB](https://www.mongodb.com) Database used with [Mongoose](https://mongoosejs.com) ORM (Mongoose 9; MongoDB 7 or newer, we test with MongoDB 8).
 -   We have an ongoing effort (WIP) to add support for other databases using [TypeORM](https://github.com/typeorm/typeorm) and [Prisma](https://github.com/prisma/prisma). The following additional DBs will be fully supported: MySQL, PostgreSQL, MariaDB, SQLite, MS SQL Server, and Oracle.
--   For production, we integrate and recommend using [PM2](https://github.com/Unitech/pm2).
+-   For production, every app ships as a Docker image (`.deploy/*/Dockerfile`): the API runs as a plain `node` process (no process manager; restarts are the orchestrator's job, e.g. Kubernetes), and the web apps are static builds served by nginx.
 
 #### See also README.md and CREDITS.md files in relevant folders for lists of libraries and software included in the Platform, information about licenses and other details.
 
 ## 📄 Documentation
 
-Please refer to our official [Platform Documentation](https://docs.ever.co) and to our [Wiki](https://github.com/ever-co/ever-demand/wiki) (WIP).
+Please refer to our official [Platform Documentation](https://docs.ever.co) and to our [Wiki](https://github.com/ever-co/demand/wiki) (WIP).
 
 For a quick overview of each project in the Platform (Server, Admin, Shops, etc.), you can search for the README.md file in the root of the project's folders. For example, see [./backend/api/README.md](backend/api/README.md) for Server (Backend) related overview.
 
@@ -104,14 +103,14 @@ For a quick overview of each project in the Platform (Server, Admin, Shops, etc.
 
 ## 🚀 Getting Started
 
-We follow [Gitflow Workflow](https://nvie.com/posts/a-successful-git-branching-model), so the [`develop` branch](https://github.com/ever-co/ever-demand/tree/develop) may be in an unstable or even broken state during development. Please use [releases](https://github.com/ever-co/ever/releases) or [`master` branch](https://github.com/ever-co/ever-demand/tree/master) instead of the `develop` branch in order to get more stable code.
+We follow [Gitflow Workflow](https://nvie.com/posts/a-successful-git-branching-model), so the [`develop` branch](https://github.com/ever-co/demand/tree/develop) may be in an unstable or even broken state during development. Please use [releases](https://github.com/ever-co/ever/releases) or [`master` branch](https://github.com/ever-co/demand/tree/master) instead of the `develop` branch in order to get more stable code.
 
 ### Clone Repo
 
 Clone the Ever Platform Git repo:
 
 ```
-git clone https://github.com/ever-co/ever-demand.git
+git clone https://github.com/ever-co/demand.git
 ```
 
 **IMPORTANT NOTE:**
@@ -119,98 +118,84 @@ git clone https://github.com/ever-co/ever-demand.git
 -   If you want to use a develop branch (unstable, but latest development) clone using `--branch develop` (our default branch).
 -   If you want to use a release branch (more stable) clone use `--branch master`.
 
-### Yarn
+### Requirements
 
-Currently, we are using `Yarn` (instead of `npm`), so make sure you have the latest Yarn version installed before running Ever Platform:
+-   [Node.js](https://nodejs.org) 26 (see `.nvmrc`)
+-   [pnpm](https://pnpm.io) 12: `npm install -g pnpm@12`
+-   A MongoDB-compatible database, either one of:
+    -   [MongoDB](https://www.mongodb.com) 7 or newer (8 recommended), e.g. `docker run -d -p 27017:27017 mongo:8`;
+    -   [DocumentDB](https://github.com/documentdb/documentdb) 1.2 or newer: MongoDB-compatible, stores the data in PostgreSQL. See [docs/deployment/documentdb.md](docs/deployment/documentdb.md).
+-   For the Flutter app: the [Flutter](https://flutter.dev) stable SDK, or Docker (see `packages/shop-mobile-flutter/README.md`)
+
+### Install
+
+From the folder where you cloned the repo, install every package of the workspace (pnpm workspaces; `pnpm-workspace.yaml` lists the packages):
 
 ```
-npm install -g yarn@latest
+pnpm install
 ```
-
-### Quick installation
-
-After this GitHub repo is cloned, just run the following command to install/bootstrap all dependencies:
-
-```
-yarn bootstrap
-```
-
-The above command installs the required packages in all Platform projects using Lerna.
-
-Note: if the above command fails for any reason, you can try to install the required packages manually by running `yarn` inside every sub-folder of the `packages` folder with the 'package.json' file
 
 ### Build
 
-You can build all projects in Ever Platform using the single command below:
-
 ```
-yarn build:all
-```
-
-Note: The parallel build is available using `yarn build` command
-
-### Lerna (manual installation)
-
-We are using [Lerna](https://github.com/lerna/lerna) for mono-repo management.
-You need to run the following command from the working folder where you cloned the Ever Demand Git repo, which installs Lerna together with other packages:
-
-```
-yarn
+pnpm run build:common   # shared code; needed before the API or any app
+pnpm run build:all      # API + all Angular / Ionic apps
 ```
 
-You may instead install Lerna globally:
+Each app also has its own script, e.g. `pnpm run build:admin`, `pnpm run build:shopmobile`, `pnpm run build:shopexpo`.
+
+### Test
 
 ```
-npm install lerna@latest -g
+pnpm run typecheck
+pnpm run test           # unit tests of every package (Jest for the API, Vitest for the Angular apps, Jest for Expo)
+pnpm run e2e            # Playwright e2e (needs the API and the apps running, see e2e/playwright.config.ts)
 ```
 
-Now, after Lerna is installed (locally or globally), you need to Bootstrap all dependencies manually:
+The API also has its own e2e suite against a real MongoDB: `pnpm --filter @ever-platform/core test:e2e`.
 
-```
-yarn lerna bootstrap
-```
+### Database: MongoDB or DocumentDB
 
-The command above installs all required packages for every sub-project of the Ever Platform.
+The API connects to the database in `DB_URI` (`packages/core/.env`). By default that is MongoDB on `localhost:27017` (`mongodb://localhost/ever_development`); see also the [MongoDB wiki page](https://github.com/ever-co/demand/wiki/MongoDB).
 
-Note: if the above command fails for any reason, you can try to install the required packages manually by running `yarn` inside every sub-folder with 'package.json' file.
+Ever Demand also runs on [DocumentDB](https://github.com/documentdb/documentdb), the open-source MongoDB-compatible database built on PostgreSQL (MIT, Linux Foundation). Use it if you would rather operate PostgreSQL than MongoDB. The full API and Playwright e2e suites pass on DocumentDB 1.2 exactly as on MongoDB 8.
 
-After Lerna bootstraps everything you need to run the build for all projects as described above in the "Build" section.
+- **Local:** `DOCUMENTDB_PASSWORD=<a password> docker compose -f docker-compose.yml -f docker-compose.documentdb.yml up`
+- **Connection:** `DB_URI=mongodb://<host>:10260/<database>?tls=true` plus `DB_NAME`, `DB_USER`, `DB_PASS`. Use TLS, and start the gateway with `--tlsMode requireTLS` in production.
+- **Production:** give DocumentDB its own PostgreSQL, never one shared with other apps.
 
-### MongoDB
-
-Ever Demand platform configured to use MongoDB by default and assume you have MongoDB service running and accepting connections on the default `localhost:27017`. Please see relevant section in our [documentation](https://github.com/ever-co/ever-demand/wiki/MongoDB).
+Setup, differences and the test results are in [docs/deployment/documentdb.md](docs/deployment/documentdb.md).
 
 ### Platform Configuration
 
-See the relevant section in our [documentation](https://github.com/ever-co/ever-demand/wiki/Ever-Platform-Configuration).
+Every package reads its settings from environment variables; see the `.env.template` file in each package (for the API: `packages/core/.env.template`).
+In production the API requires `JWT_SECRET` and `EXPRESS_SESSION_SECRET` (long random values) and `ADMIN_PASSWORD` for the first admin; keep secrets in a secret store (OpenBao, GitHub secrets, k8s Secrets), never in the repo or the images.
+See also the relevant section in our [documentation](https://github.com/ever-co/demand/wiki/Ever-Platform-Configuration).
 
 ### Run Platform Projects
 
-After you build everything (`yarn build:all`, described above), each project from Ever Platform could be started by single command from this list:
+-   Run API server `pnpm run:server` (or `pnpm run:server:dev` to rebuild on TS file changes)
+-   Run Admin Website `pnpm run:admin` and open http://localhost:4200
+-   Run Shopping Mobile App (Ionic) `pnpm run:shopmobile` and open http://localhost:4201
+-   Run Merchant Ionic Tablet App `pnpm run:merchant` and open http://localhost:4202
+-   Run Carrier Mobile app `pnpm run:carrier` and open http://localhost:4203
+-   Run Shopping Website `pnpm run:shopweb` and open http://localhost:3000
+-   Run Shopping Mobile App (React Native / Expo) `pnpm run:shopexpo`
+-   Run Shopping Website (Gatsby) `pnpm run:shopgatsby`
+-   Run Shopping Mobile App (Flutter): see `packages/shop-mobile-flutter/README.md`
 
--   Run API server `yarn run:server`
--   Run Admin Website `yarn run:admin` and open http://localhost:4200
--   Run Shopping Mobile App `yarn run:shopmobile` and open http://localhost:4201
--   Run Merchant Ionic Tablet App `yarn run:merchant` and open http://localhost:4202
--   Run Carrier Mobile app `yarn run:carrier` and open http://localhost:4203
--   Run Shopping Website `yarn run:shopweb` and open http://localhost:3000
+The Ionic apps use [Capacitor](https://capacitorjs.com) for native builds: run `npx cap add android` (or `ios`) once inside the app folder, then `npx cap sync` after each web build.
 
-Note 1: It is important to build shared / common platform modules (`yarn build:common` or `yarn build:all`) before running the Platform Core (API) or Apps
-
-Note 2: During development, you can run a server with `yarn run:server:dev` to enable watch on TS file changes
-
-Note 3: On the first run, the API Server (Backend) creates MongoDB local database `ever_development` with the following (default) Admin user
+On the first run, the API Server (Backend) creates the MongoDB database `ever_development` with the following (default) Admin user (outside production; in production set `ADMIN_EMAIL` / `ADMIN_PASSWORD`):
 
 -   email: `admin@ever.co`
 -   password: `admin`
 
 You can use the credentials above to login into Platform Admin App.
 
-Note 3: In order to be able to run every project, you need to make sure everything builds, see section "Build" above.
-
 ## Metrics
 
-According to [cloc](https://github.com/AlDanial/cloc) project, Ever Platform today has more than 120K lines of TypeScript, GraphQL, HTML / CSS and other code files. You can get more details in the relevant section of our [documentation](https://github.com/ever-co/ever-demand/wiki/Metrics).
+According to [cloc](https://github.com/AlDanial/cloc) project, Ever Platform today has more than 120K lines of TypeScript, GraphQL, HTML / CSS and other code files. You can get more details in the relevant section of our [documentation](https://github.com/ever-co/demand/wiki/Metrics).
 
 ## 💌 Contact Us
 
@@ -238,13 +223,13 @@ If you discover any issue regarding security, please disclose the information re
 
 ## 🛡️ License
 
-We support the open-source community. If you're building awesome non-profit/open-source projects, we're happy to help and will provide (subject to [acceptance criteria](https://github.com/ever-co/ever-demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects)) Ever Demand Enterprise edition license and free hosting option! Feel free to contact us at <mailto:ever@ever.co> to make a request. More details are explained in our [Wiki](https://github.com/ever-co/ever-demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects).
+We support the open-source community. If you're building awesome non-profit/open-source projects, we're happy to help and will provide (subject to [acceptance criteria](https://github.com/ever-co/demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects)) Ever Demand Enterprise edition license and free hosting option! Feel free to contact us at <mailto:ever@ever.co> to make a request. More details are explained in our [Wiki](https://github.com/ever-co/demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects).
 
 This software is available under the following licenses:
 
--   [Ever® Demand™ Platform Community Edition](https://github.com/ever-co/ever-demand/blob/master/LICENSE.md#ever-platform-community-edition-license)
--   [Ever® Demand™ Platform Small Business](https://github.com/ever-co/ever-demand/blob/master/LICENSE.md#ever-platform-small-business-license)
--   [Ever® Demand™ Platform Enterprise](https://github.com/ever-co/ever-demand/blob/master/LICENSE.md#ever-platform-enterprise-license)
+-   [Ever® Demand™ Platform Community Edition](https://github.com/ever-co/demand/blob/master/LICENSE.md#ever-platform-community-edition-license)
+-   [Ever® Demand™ Platform Small Business](https://github.com/ever-co/demand/blob/master/LICENSE.md#ever-platform-small-business-license)
+-   [Ever® Demand™ Platform Enterprise](https://github.com/ever-co/demand/blob/master/LICENSE.md#ever-platform-enterprise-license)
 
 #### The default Ever® Demand™ Platform license, without a valid Ever® Demand™ Platform Enterprise or Ever® Demand™ Platform Small Business License agreement, is the Ever® Demand™ Platform Community Edition License.
 
@@ -269,14 +254,14 @@ All other brand and product names are trademarks, registered trademarks, or serv
 
 ## 💪 Thanks to our Contributors
 
-See our contributors list in [CONTRIBUTORS.md](https://github.com/ever-co/ever-demand/blob/develop/.github/CONTRIBUTORS.md).  
-You can also view a full list of our [contributors tracked by Github](https://github.com/ever-co/ever-demand/graphs/contributors).
+See our contributors list in [CONTRIBUTORS.md](https://github.com/ever-co/demand/blob/develop/.github/CONTRIBUTORS.md).  
+You can also view a full list of our [contributors tracked by Github](https://github.com/ever-co/demand/graphs/contributors).
 
-<img src="https://contributors-img.web.app/image?repo=ever-co/ever-demand" />
+<img src="https://contributors-img.web.app/image?repo=ever-co/demand" />
 
 ## ⭐ Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=ever-co/ever-demand&type=Date)](https://star-history.com/#ever-co/ever-demand&Date)
+[![Star History Chart](https://stats-github.ever.co/svg?repos=ever-co/demand&type=Date)](https://stats-github.ever.co/#ever-co/demand&Date)
 
 ## ❤️ Powered By
 
@@ -294,19 +279,19 @@ You can also view a full list of our [contributors tracked by Github](https://gi
 
 ![visitors](https://visitor-badge.laobi.icu/badge?page_id=ever-co.ever-platform)
 [![huntr](https://cdn.huntr.dev/huntr_security_badge_mono.svg)](https://huntr.dev)
-[![Circle CI](https://circleci.com/gh/ever-co/ever-demand.svg?style=svg)](https://circleci.com/gh/ever-co/ever-demand)
-[![codecov](https://codecov.io/gh/ever-co/ever-demand/branch/master/graph/badge.svg)](https://codecov.io/gh/ever-co/ever-demand)
+[![Circle CI](https://circleci.com/gh/ever-co/demand.svg?style=svg)](https://circleci.com/gh/ever-co/demand)
+[![codecov](https://codecov.io/gh/ever-co/demand/branch/master/graph/badge.svg)](https://codecov.io/gh/ever-co/demand)
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/ec4b3c9e71ff42919563f1809de4e601)](https://www.codacy.com/gh/ever-co/ever-demand/dashboard?utm_source=github.com&amp;utm_medium=referral&amp;utm_content=ever-co/ever-demand&amp;utm_campaign=Badge_Grade)
 [![DeepScan grade](https://deepscan.io/api/teams/3293/projects/4849/branches/38566/badge/grade.svg)](https://deepscan.io/dashboard#view=project&tid=3293&pid=4849&bid=38566)
-[![Known Vulnerabilities](https://snyk.io/test/github/ever-co/ever-demand/badge.svg)](https://snyk.io/test/github/ever-co/ever-demand)
-[![Total alerts](https://img.shields.io/lgtm/alerts/g/ever-co/ever-demand.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/ever-co/ever-demand/alerts/)
-[![Language grade: JavaScript](https://img.shields.io/lgtm/grade/javascript/g/ever-co/ever-demand.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/ever-co/ever-demand/context:javascript)
+[![Known Vulnerabilities](https://snyk.io/test/github/ever-co/demand/badge.svg)](https://snyk.io/test/github/ever-co/demand)
+[![Total alerts](https://img.shields.io/lgtm/alerts/g/ever-co/demand.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/ever-co/demand/alerts/)
+[![Language grade: JavaScript](https://img.shields.io/lgtm/grade/javascript/g/ever-co/demand.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/ever-co/demand/context:javascript)
 [![FOSSA Status](https://app.fossa.io/api/projects/git%2Bgithub.com%2Fever-co%2Fever-demand.svg?type=shield)](https://app.fossa.io/projects/git%2Bgithub.com%2Fever-co%2Fever-demand?ref=badge_shield)
 [![lerna](https://img.shields.io/badge/maintained%20with-lerna-cc00ff.svg)](https://lernajs.io)
 [![Crowdin](https://badges.crowdin.net/e/581540ddcc7c1cf42a50d0e0a6a3d7f7/localized.svg)](https://ever.crowdin.com/ever)
-![CodeRabbit Pull Request Reviews](https://img.shields.io/coderabbit/prs/github/ever-co/ever-demand?utm_source=oss&utm_medium=github&utm_campaign=ever-co%2Fever-demand&labelColor=171717&color=FF570A&link=https%3A%2F%2Fcoderabbit.ai&label=CodeRabbit+Reviews)
+![CodeRabbit Pull Request Reviews](https://img.shields.io/coderabbit/prs/github/ever-co/demand?utm_source=oss&utm_medium=github&utm_campaign=ever-co%2Fdemand&labelColor=171717&color=FF570A&link=https%3A%2F%2Fcoderabbit.ai&label=CodeRabbit+Reviews)
 
 ## 🔥 P.S.
 
--   If you are running any business or doing freelance, check our new project [Ever Gauzy](https://github.com/ever-co/ever-gauzy) - Open Business Management Platform (ERP/CRM/HRM)
+-   If you are running any business or doing freelance, check our new project [Ever Gauzy](https://github.com/ever-co/gauzy) - Open Business Management Platform (ERP/CRM/HRM)
 -   [We are Hiring: remote TypeScript / NodeJS / NestJS / Angular & React developers](https://github.com/ever-co/jobs#available-positions)

@@ -6,12 +6,13 @@ import {
 	EventEmitter,
 	Input,
 	OnChanges,
+	ChangeDetectionStrategy,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ToasterService } from 'angular2-toaster';
-import { WizardComponent } from '@ever-co/angular2-wizard';
-import { LocalDataSource } from 'ng2-smart-table';
-import { Subject } from 'rxjs';
+import { ToasterService } from '@app/@core/toaster';
+import { WizardComponent } from '@app/@shared/wizard';
+import { LocalDataSource } from '@app/@shared/smart-table';
+import { firstValueFrom, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { TranslateService } from '@ngx-translate/core';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
@@ -20,17 +21,20 @@ import { WarehouseProductsRouter } from '@modules/client.common.angular2/routers
 import Warehouse from '@modules/server.common/entities/Warehouse';
 import { ILocaleMember } from '@modules/server.common/interfaces/ILocale';
 import { ProductLocalesService } from '@modules/client.common.angular2/locale/product-locales.service';
-import { WarehouseRouter } from '@modules/client.common.angular2/routers/warehouse-router.service';
+import { WarehousesService } from '@app/@core/data/warehouses.service';
 
 const SHOW_TOP_PRODUCTS_QUANTITY: number = 10;
 
 @Component({
+	standalone: false,
 	selector: 'ea-warehouse-products-view',
 	styleUrls: ['./warehouse-products-view.component.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	templateUrl: './warehouse-products-view.component.html',
 })
 export class WarehouseProductsViewComponent
-	implements OnInit, OnDestroy, OnChanges {
+	implements OnInit, OnDestroy, OnChanges
+{
 	private _ngDestroy$ = new Subject<void>();
 
 	public warehouseID: string;
@@ -44,9 +48,9 @@ export class WarehouseProductsViewComponent
 	constructor(
 		private warehouseProductsRouter: WarehouseProductsRouter,
 		private _productLocalesService: ProductLocalesService,
-		private warehouseRouter: WarehouseRouter,
 		private readonly _router: Router,
-		private toasterService: ToasterService
+		private toasterService: ToasterService,
+		private readonly _warehousesService: WarehousesService,
 	) {}
 
 	ngOnChanges() {
@@ -56,11 +60,22 @@ export class WarehouseProductsViewComponent
 		this._getTopWarehouseProducts();
 	}
 
-	removeProduct(warehouseProduct: WarehouseProduct) {
-		this.warehouse.products = this.warehouse.products.filter(
-			(p: WarehouseProduct) => p.id !== warehouseProduct.id
-		);
-		this.warehouseRouter.save(this.warehouse);
+	async removeProduct(warehouseProduct: WarehouseProduct) {
+		// One server write that takes out only this product: saving the store
+		// copy would write back the stock and sold counts it read, undoing
+		// orders placed since.
+		try {
+			await firstValueFrom(
+				this._warehousesService.removeProductsById(this.warehouse.id, [
+					warehouseProduct.productId,
+				]),
+			);
+		} catch (error) {
+			this.toasterService.pop(
+				'error',
+				`Can't remove the product: ${error.message}`,
+			);
+		}
 	}
 
 	editProduct(warehouseProduct: WarehouseProduct) {
@@ -73,15 +88,15 @@ export class WarehouseProductsViewComponent
 		this.warehouseProductsRouter.increaseCount(
 			this.warehouse.id,
 			warehouseProduct.productId,
-			1
+			1,
 		);
 		this.productTitle = this.localeTranslate(
-			warehouseProduct.product['title']
+			warehouseProduct.product['title'],
 		);
 
 		this.toasterService.pop(
 			'info',
-			`${this.productTitle} product amound increased!`
+			`${this.productTitle} product amound increased!`,
 		);
 	}
 

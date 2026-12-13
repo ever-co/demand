@@ -10,13 +10,49 @@ import {
 } from '@modules/server.common/routers/ICarrierRouter';
 import CarrierStatus from '@modules/server.common/enums/CarrierStatus';
 import Device from '@modules/server.common/entities/Device';
+import { throwIfInvalidSkippedOrderIds } from '../../helpers/objectIds';
+import {
+	mergeGeoLocationUpdate,
+	throwIfGeoLocationMergeWithoutStoredLoc,
+	throwIfInvalidGeoLocationWrite,
+} from '../../helpers/geoLocation';
+import { WarehousesCarriersService } from '../../services/warehouses';
+import { TenantContext } from '../../tenant/tenant-context';
 
 @Resolver('Carrier')
 export class CarrierResolver {
 	constructor(
 		private readonly _carriersService: CarriersService,
-		private readonly _devicesService: DevicesService
+		private readonly _devicesService: DevicesService,
+		private readonly _warehousesCarriersService: WarehousesCarriersService
 	) {}
+
+	/**
+	 * A store login (the merchant app) changes and removes its own carriers
+	 * only (WarehousesCarriersService.getOwnCarrier): GraphQLAccessGuard lets
+	 * every store login call updateCarrier, updateCarrierStatus, removeCarrier
+	 * and removeCarriersByIds, as it cannot see a store's carriers. Admins
+	 * change and remove every carrier; a carrier login reaches its own record
+	 * only (the guard's `ownRecord`).
+	 */
+	private async _throwIfNotOwnStoreCarrier(id: string): Promise<void> {
+		const actor = TenantContext.actor();
+
+		if (actor?.role !== 'warehouse') {
+			return;
+		}
+
+		const carrier = await this._warehousesCarriersService.getOwnCarrier(
+			actor.id,
+			id
+		);
+
+		if (carrier == null) {
+			throw new Error(
+				`Not allowed: carrier ${id} is not this store's carrier`
+			);
+		}
+	}
 
 	@Query('getActiveCarriers')
 	async getActiveCarriers(): Promise<Carrier[]> {
@@ -74,11 +110,8 @@ export class CarrierResolver {
 	}
 
 	@Mutation('updateCarrierEmail')
-	async updateCarrierEmail(
-		_,
-		{ carrierId, email }: { carrierId: string; email: string }
-	) {
-		return this._carriersService.updateEmail(carrierId, email);
+	async updateCarrierEmail(_, { id, email }: { id: string; email: string }) {
+		return this._carriersService.updateEmail(id, email);
 	}
 
 	@Mutation('registerCarrier')
@@ -93,8 +126,9 @@ export class CarrierResolver {
 	async updateCarrierStatus(
 		_,
 		{ id, status }: { id: string; status: string }
-	): Promise<void> {
-		this._carriersService.updateStatus(id, CarrierStatus[status]);
+	): Promise<Carrier> {
+		await this._throwIfNotOwnStoreCarrier(id);
+		return this._carriersService.updateStatus(id, CarrierStatus[status]);
 	}
 
 	@Mutation('updateCarrier')
@@ -102,18 +136,38 @@ export class CarrierResolver {
 		_,
 		{ id, updateInput }: { id: string; updateInput }
 	): Promise<Carrier> {
-		await this._carriersService.throwIfNotExists(id);
-		return this._carriersService.update(id, updateInput);
+		throwIfInvalidSkippedOrderIds(updateInput);
+
+		// A partial `geoLocation` is merged into the stored one (dotted `$set`
+		// paths), so fields the caller did not send keep their stored values.
+		const update = mergeGeoLocationUpdate(updateInput);
+		throwIfInvalidGeoLocationWrite(update);
+
+		await this._throwIfNotOwnStoreCarrier(id);
+		const carrier = await this._carriersService.throwIfNotExists(id);
+		throwIfGeoLocationMergeWithoutStoredLoc(update, carrier);
+		return this._carriersService.update(id, update);
 	}
 
 	@Mutation('removeCarrier')
 	async removeCarrier(_, { id }: { id: string }): Promise<void> {
+		await this._throwIfNotOwnStoreCarrier(id);
 		await this._carriersService.throwIfNotExists(id);
 		return this._carriersService.remove(id);
 	}
 
 	@Mutation('removeCarriersByIds')
 	async removeCarriersByIds(_, { ids }: { ids: string[] }): Promise<void> {
+		if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string')) {
+			throw new Error('Not allowed: ids must be a list of carrier ids');
+		}
+
+		// A store login removes its own carriers only: every id is checked
+		// before anything is written, so one that is not refuses the call.
+		for (const id of new Set(ids)) {
+			await this._throwIfNotOwnStoreCarrier(id);
+		}
+
 		const carriers = await this._carriersService.find({
 			_id: { $in: ids },
 			isDeleted: { $eq: false },
@@ -122,6 +176,12 @@ export class CarrierResolver {
 		const carriersIds = carriers.map((d) => d.id);
 
 		return this._carriersService.removeMultipleByIds(carriersIds);
+	}
+
+	/** Guarded like `devices` (GRAPHQL_FIELD_ACCESS): the ids lead to the push channels. */
+	@ResolveField('devicesIds')
+	getDevicesIds(parent: { devicesIds?: string[] }): string[] {
+		return parent?.devicesIds ?? [];
 	}
 
 	@ResolveField('devices')

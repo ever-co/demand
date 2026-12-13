@@ -1,5 +1,4 @@
-@import '../../styles/styles';
-@import '@angular/material/theming';
+@use 'variables' as *;
 
 .toolbar {
 	min-height: 54px !important;
@@ -47,6 +46,12 @@
 			margin-bottom: 0;
 			width: 80px;
 		}
+	}
+
+	// The logo is a real link now, so keyboard users need a visible focus ring.
+	.logo:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 4px;
 	}
 
 	.logo:hover {

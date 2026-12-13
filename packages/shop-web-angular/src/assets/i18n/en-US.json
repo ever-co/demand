@@ -2,7 +2,7 @@
 	"Title": "Translation example",
 	"Intro": "Hello I am Arthur, I am 42 years old.",
 	"Cancel": "Cancel",
-	"Cancel Order": "In just 5-10 minutes you will be aeting this delicious meal! By canceling it you will miss a great and tasty food, and we will likely have to throw it",
+	"Cancel Order": "In just 5-10 minutes you will be eating this delicious meal! By canceling it you will miss a great and tasty food, and we will likely have to throw it",
 	"Pay": "Or pay with cash",
 	"Pay now": "Pay Now",
 	"Products": "Products",
@@ -15,6 +15,7 @@
 	"Delivery from": "Delivery from",
 	"WHAT_IS_YOUR_ADDRESS": "What is your address?",
 	"FOR": "for",
+	"HOME": "Home",
 	"MESSAGE_POP_UP": {
 		"CANCEL_ORDER": "In just 5-10 minutes you will be eating this delicious meal! By canceling it you will miss a great and tasty food, and we will likely have to throw it",
 		"OK": "OK",
@@ -44,7 +45,10 @@
 			"BUY_FOR": "Buy for",
 			"DETAILS": "Details",
 			"DELIVERY_FROM": "Delivery from",
-			"TAKEOUT_FROM": "Takeout from"
+			"TAKEOUT_FROM": "Takeout from",
+			"BACK": "Back",
+			"PREVIOUS_IMAGE": "Scroll thumbnails left",
+			"NEXT_IMAGE": "Scroll thumbnails right"
 		}
 	},
 	"LOG_IN_VIEW": {
@@ -55,6 +59,8 @@
 		"THANKS_FOR_REGISTERING": "Thanks for registering!",
 		"WHAT_YOU_SEE_IS_WHAT_YOU_GET": "What you See, is what you Get",
 		"INVITE_CODE": "Invite Code",
+		"CONTINUE_WITH_FACEBOOK": "Continue with Facebook",
+		"CONTINUE_WITH_GOOGLE": "Continue with Google",
 		"NOTIFICATION_MESSAGE": {
 			"WRONG_CODE_TRY_AGAIN": "Wrong code, try again.",
 			"TO_BE_INVITED_ALLOW_GPS": "To be invited allow GPS."
@@ -82,6 +88,7 @@
 		"PRODUCTS": "Products",
 		"ORDERS": "Orders",
 		"ORDER_ID": "order ID:",
+		"NOTES": "Notes:",
 		"SHOW_CARRIER_ON_MAP": "Show carrier on map",
 		"ORER_TYPE": {
 			"DELIVERY": "Delivery",

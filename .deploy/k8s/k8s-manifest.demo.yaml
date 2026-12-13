@@ -401,6 +401,31 @@ spec:
                         protocol: TCP
                       - containerPort: 2086
                         protocol: TCP
+                  # Probes use GQLPORT (8443). Liveness must not depend on MongoDB,
+                  # only readiness does (see .deploy/k8s/README.md, "Health probes").
+                  # Other probes start only after the startup probe succeeds
+                  # (up to 5s x 30 = 150s, longer than the image HEALTHCHECK start period).
+                  startupProbe:
+                      httpGet:
+                          path: /api/health
+                          port: 8443
+                      periodSeconds: 5
+                      timeoutSeconds: 5
+                      failureThreshold: 30
+                  livenessProbe:
+                      httpGet:
+                          path: /api/health
+                          port: 8443
+                      periodSeconds: 20
+                      timeoutSeconds: 5
+                      failureThreshold: 3
+                  readinessProbe:
+                      httpGet:
+                          path: /api/health/ready
+                          port: 8443
+                      periodSeconds: 10
+                      timeoutSeconds: 5
+                      failureThreshold: 3
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -434,7 +459,7 @@ spec:
                       - name: GQL_SUBSCRIPTIONS_ENDPOINT
                         value: 'ws://apidemo.ever.co:2086/subscriptions'
                       - name: SENTRY_DSN
-                        value: 'https://7cd381188b6f446ca0e69185227b9031@o51327.ingest.sentry.io/4397292'
+                        value: '$SENTRY_DSN'
                       - name: CHATWOOT_SDK_TOKEN
                         value: 'jFoSXEjGmqhUhqU3zfgkFfMt'
                       - name: GOOGLE_MAPS_API_KEY
@@ -487,7 +512,7 @@ spec:
                       - name: GQL_SUBSCRIPTIONS_ENDPOINT
                         value: 'ws://apidemo.ever.co:2086/subscriptions'
                       - name: SENTRY_DSN
-                        value: 'https://7cd381188b6f446ca0e69185227b9031@o51327.ingest.sentry.io/4397292'
+                        value: '$SENTRY_DSN'
                       - name: CHATWOOT_SDK_TOKEN
                         value: 'jFoSXEjGmqhUhqU3zfgkFfMt'
                       - name: GOOGLE_MAPS_API_KEY
@@ -540,7 +565,7 @@ spec:
                       - name: GQL_SUBSCRIPTIONS_ENDPOINT
                         value: 'ws://apidemo.ever.co:2086/subscriptions'
                       - name: SENTRY_DSN
-                        value: 'https://7cd381188b6f446ca0e69185227b9031@o51327.ingest.sentry.io/4397292'
+                        value: '$SENTRY_DSN'
                       - name: CHATWOOT_SDK_TOKEN
                         value: 'jFoSXEjGmqhUhqU3zfgkFfMt'
                       - name: GOOGLE_MAPS_API_KEY
@@ -593,7 +618,7 @@ spec:
                       - name: GQL_SUBSCRIPTIONS_ENDPOINT
                         value: 'ws://apidemo.ever.co:2086/subscriptions'
                       - name: SENTRY_DSN
-                        value: 'https://7cd381188b6f446ca0e69185227b9031@o51327.ingest.sentry.io/4397292'
+                        value: '$SENTRY_DSN'
                       - name: CHATWOOT_SDK_TOKEN
                         value: 'jFoSXEjGmqhUhqU3zfgkFfMt'
                       - name: GOOGLE_MAPS_API_KEY
@@ -646,7 +671,7 @@ spec:
                       - name: GQL_SUBSCRIPTIONS_ENDPOINT
                         value: 'ws://apidemo.ever.co:2086/subscriptions'
                       - name: SENTRY_DSN
-                        value: 'https://7cd381188b6f446ca0e69185227b9031@o51327.ingest.sentry.io/4397292'
+                        value: '$SENTRY_DSN'
                       - name: CHATWOOT_SDK_TOKEN
                         value: 'jFoSXEjGmqhUhqU3zfgkFfMt'
                       - name: GOOGLE_MAPS_API_KEY

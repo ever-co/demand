@@ -7,7 +7,6 @@ import Logger from 'bunyan';
 import Order from '@modules/server.common/entities/Order';
 import { createEverLogger } from '../../helpers/Log';
 import { GeoLocationsWarehousesService } from './GeoLocationsWarehousesService';
-import Bluebird from 'bluebird';
 import {
 	WarehousesProductsService,
 	WarehousesOrdersService,
@@ -27,8 +26,62 @@ import { concat, exhaustMap, filter, first, share } from 'rxjs/operators';
 import { of, from } from 'rxjs';
 import OrderWarehouseStatus from '@modules/server.common/enums/OrderWarehouseStatus';
 import OrderCarrierStatus from '@modules/server.common/enums/OrderCarrierStatus';
+import DeliveryType from '@modules/server.common/enums/DeliveryType';
 import { GeoLocationOrdersOptions } from './GeoLocationOrdersOptions';
-import { ObjectId } from 'bson';
+import { ObjectId } from 'mongodb';
+import { isObjectIdHexString } from '../../helpers/objectIds';
+import CarriersService from '../carriers/CarriersService';
+import { carrierLoginTakesNoNewOrders } from '../carriers/carrierTakesNoNewOrders';
+import { TenantContext } from '../../tenant/tenant-context';
+
+/**
+ * The carrier's skipped order ids as ObjectIds for a `$nin`. A bad id already
+ * stored on the carrier is left out, since `new ObjectId()` would throw on it
+ * and break the whole work list.
+ */
+function skippedObjectIds(skippedOrderIds: string[]): ObjectId[] {
+	return skippedOrderIds
+		.filter(isObjectIdHexString)
+		.map((id) => new ObjectId(id));
+}
+
+/**
+ * Order fields a carrier work order search may match. The admin carrier
+ * orders page searches by the customer's first name only.
+ */
+const WORK_SEARCH_KEYS = ['user.firstName'];
+
+/**
+ * The caller's search for the carrier work order queries, as an `$and` so it
+ * can only narrow the nearby-store, status, delivery and skipped-order filters,
+ * never replace them. A key outside WORK_SEARCH_KEYS is skipped, each value is
+ * matched as plain text, and `isCancelled` is used only when it is a boolean.
+ */
+function workSearchMatch(
+	byRegex?: { key: string; value: string }[],
+	isCancelled?: boolean
+): { $and?: object[] } {
+	const filters: object[] = [];
+
+	if (Array.isArray(byRegex)) {
+		byRegex.forEach((s) => {
+			if (s != null && WORK_SEARCH_KEYS.includes(s.key)) {
+				filters.push({
+					[s.key]: {
+						$regex: _.escapeRegExp(String(s.value ?? '')),
+						$options: 'i',
+					},
+				});
+			}
+		});
+	}
+
+	if (typeof isCancelled === 'boolean') {
+		filters.push({ isCancelled });
+	}
+
+	return filters.length > 0 ? { $and: filters } : {};
+}
 
 @injectable()
 @routerName('geo-location-orders')
@@ -47,8 +100,30 @@ export class GeoLocationsOrdersService
 		@inject(WarehousesProductsService)
 		protected warehousesProductsService: WarehousesProductsService,
 		@inject(WarehousesOrdersService)
-		protected warehousesOrdersService: WarehousesOrdersService
+		protected warehousesOrdersService: WarehousesOrdersService,
+		@inject(CarriersService)
+		protected carriersService: CarriersService
 	) {}
+
+	/**
+	 * Whether the caller is offered no orders for work: a carrier login whose
+	 * carrier is Blocked, inactive, missing or deleted
+	 * (carrierLoginTakesNoNewOrders). Those orders carry the customer's name,
+	 * phone and address, so this runs before any order is read. Admins (the
+	 * admin carrier-orders page), the server's own calls and active carriers,
+	 * Online or Offline, get the orders as before.
+	 */
+	private async offersNoWork(): Promise<boolean> {
+		const actor = TenantContext.actor();
+
+		if (actor?.role !== 'carrier') {
+			return false;
+		}
+
+		const carrier = await this.carriersService.getCurrent(actor.id);
+
+		return carrierLoginTakesNoNewOrders(carrier);
+	}
 
 	@observableListener()
 	get(
@@ -59,6 +134,11 @@ export class GeoLocationsOrdersService
 		geoLocation: GeoLocation,
 		options: { populateWarehouse?: boolean; populateCarrier?: boolean } = {}
 	) {
+		// The stream answers again whenever a nearby store's order changes,
+		// in the context of whoever changed it: check the caller of this call
+		// (offersNoWork) each time, so a carrier blocked meanwhile gets nothing.
+		const caller = TenantContext.capture();
+
 		return of(null).pipe(
 			concat(
 				this.ordersService.existence.pipe(
@@ -100,7 +180,15 @@ export class GeoLocationsOrdersService
 					share()
 				)
 			),
-			exhaustMap(() => from(this._get(geoLocation, options)))
+			exhaustMap(() =>
+				from(
+					TenantContext.run(caller, async () =>
+						(await this.offersNoWork())
+							? []
+							: this._get(geoLocation, options)
+					)
+				)
+			)
 		);
 	}
 
@@ -110,6 +198,10 @@ export class GeoLocationsOrdersService
 		skippedOrderIds: string[] = [],
 		searchObj?: { byRegex: Array<{ key: string; value: string }> }
 	): Promise<number> {
+		if (await this.offersNoWork()) {
+			return 0;
+		}
+
 		const merchants = await this.geoLocationsWarehousesService.getMerchants(
 			geoLocation,
 			GeoLocationsWarehousesService.TrackingDistance,
@@ -118,13 +210,7 @@ export class GeoLocationsOrdersService
 
 		const merchantsIds = merchants.map((m) => m._id.toString());
 
-		let searchByRegex = [];
-
-		if (searchObj && searchObj.byRegex.length > 0) {
-			searchByRegex = searchObj.byRegex.map((s) => {
-				return { [s.key]: { $regex: s.value, $options: 'i' } };
-			});
-		}
+		const searchMatch = workSearchMatch(searchObj?.byRegex);
 
 		const count = await this.ordersService.Model.aggregate([
 			{
@@ -170,22 +256,20 @@ export class GeoLocationsOrdersService
 				},
 			},
 			{
-				$match: _.assign(
-					{
-						warehouse: { $in: merchantsIds },
-						warehouseStatus: {
-							$eq: OrderWarehouseStatus.PackagingFinished,
-						},
-						$expr: {
-							$lte: [
-								'$carrierStatus',
-								'$fromWH.carrierCompetition',
-							],
-						},
-						_id: { $nin: skippedOrderIds },
+				$match: {
+					warehouse: { $in: merchantsIds },
+					warehouseStatus: {
+						$eq: OrderWarehouseStatus.PackagingFinished,
 					},
-					...searchByRegex
-				),
+					orderType: DeliveryType.Delivery,
+					$expr: {
+						$lte: ['$carrierStatus', '$fromWH.carrierCompetition'],
+					},
+					_id: {
+						$nin: skippedObjectIds(skippedOrderIds),
+					},
+					...searchMatch,
+				},
 			},
 		]);
 		return count.length;
@@ -201,6 +285,12 @@ export class GeoLocationsOrdersService
 			byRegex?: Array<{ key: string; value: string }>;
 		}
 	): Promise<Order[]> {
+		// also getOrderForWork, which the GraphQL resolver answers with the
+		// first of these orders: null when there is none
+		if (await this.offersNoWork()) {
+			return [];
+		}
+
 		const merchants = await this.geoLocationsWarehousesService.getMerchants(
 			geoLocation,
 			GeoLocationsWarehousesService.TrackingDistance,
@@ -209,23 +299,10 @@ export class GeoLocationsOrdersService
 
 		const merchantsIds = merchants.map((m) => m._id.toString());
 
-		let searchByRegex = [];
-
-		if (searchObj) {
-			const byRegex = searchObj.byRegex;
-
-			if (byRegex && byRegex.length > 0) {
-				searchByRegex = byRegex.map((s) => {
-					return { [s.key]: { $regex: s.value, $options: 'i' } };
-				});
-			}
-
-			const isCancelled = searchObj.isCancelled;
-
-			if (isCancelled != null) {
-				searchByRegex.push({ isCancelled });
-			}
-		}
+		const searchMatch = workSearchMatch(
+			searchObj?.byRegex,
+			searchObj?.isCancelled
+		);
 
 		const orders = await this.ordersService.Model.aggregate([
 			{
@@ -271,24 +348,20 @@ export class GeoLocationsOrdersService
 				},
 			},
 			{
-				$match: _.assign(
-					{
-						warehouse: { $in: merchantsIds },
-						warehouseStatus: {
-							$eq: OrderWarehouseStatus.PackagingFinished,
-						},
-						$expr: {
-							$lte: [
-								'$carrierStatus',
-								'$fromWH.carrierCompetition',
-							],
-						},
-						_id: {
-							$nin: skippedOrderIds.map((id) => new ObjectId(id)),
-						},
+				$match: {
+					warehouse: { $in: merchantsIds },
+					warehouseStatus: {
+						$eq: OrderWarehouseStatus.PackagingFinished,
 					},
-					...searchByRegex
-				),
+					orderType: DeliveryType.Delivery,
+					$expr: {
+						$lte: ['$carrierStatus', '$fromWH.carrierCompetition'],
+					},
+					_id: {
+						$nin: skippedObjectIds(skippedOrderIds),
+					},
+					...searchMatch,
+				},
 			},
 			{
 				$sort: {
@@ -305,10 +378,7 @@ export class GeoLocationsOrdersService
 			.limit(options.limit || 1)
 			.exec();
 
-		return orders
-			.filter((o) => o !== null)
-			.filter((o) => o.orderType === 0)
-			.map((o) => new Order(o));
+		return orders.filter((o) => o !== null).map((o) => new Order(o));
 	}
 
 	/**
@@ -343,7 +413,7 @@ export class GeoLocationsOrdersService
 		);
 
 		const orders = _.flatten(
-			await Bluebird.map(warehouses, async (warehouse: Warehouse) => {
+			await Promise.all(warehouses.map(async (warehouse: Warehouse): Promise<Order[]> => {
 				const warehouseOrders = await this.warehousesOrdersService
 					.get(warehouse.id, {
 						populateCarrier: !!options.populateCarrier,
@@ -368,7 +438,7 @@ export class GeoLocationsOrdersService
 				);
 
 				return warehouseOrders;
-			})
+			}))
 		);
 
 		this.log.info(

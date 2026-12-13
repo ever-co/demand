@@ -1,6 +1,10 @@
-import { Component, OnDestroy } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	OnDestroy,
+} from '@angular/core';
 import { InviteRouter } from '@modules/client.common.angular2/routers/invite-router.service';
-import { Geolocation } from '@ionic-native/geolocation';
+import { Geolocation } from '@capacitor/geolocation';
 import { ILocation } from '@modules/server.common/interfaces/IGeoLocation';
 import IInvite from '@modules/server.common/interfaces/IInvite';
 import { first } from 'rxjs/operators';
@@ -11,8 +15,11 @@ import { Store } from '../../../services/store.service';
 import { UserAuthRouter } from '@modules/client.common.angular2/routers/user-auth-router.service';
 import { environment } from 'environments/environment';
 import { OrdersService } from 'app/services/orders/orders.service';
+import { RoutersService } from '@modules/client.common.angular2/lib/router';
 
 @Component({
+	changeDetection: ChangeDetectionStrategy.Eager,
+	standalone: false,
 	selector: 'e-cu-by-code',
 	templateUrl: './by-code.page.html',
 	styleUrls: ['./by-code.page.scss'],
@@ -37,7 +44,8 @@ export class ByCodePage implements OnDestroy {
 		private readonly inviteRouter: InviteRouter,
 		private readonly userAuthRouter: UserAuthRouter,
 		private readonly router: Router,
-		private readonly _ordersService: OrdersService
+		private readonly _ordersService: OrdersService,
+		private readonly routers: RoutersService
 	) {}
 
 	onCodeInputKeyPress(e) {
@@ -132,7 +140,7 @@ export class ByCodePage implements OnDestroy {
 	}
 
 	async register(invite: Invite) {
-		const user = await this.userAuthRouter.register({
+		const { user, token } = await this.userAuthRouter.registerWithToken({
 			user: {
 				apartment: invite.apartment,
 				geoLocation: invite.geoLocation,
@@ -140,6 +148,9 @@ export class ByCodePage implements OnDestroy {
 		});
 
 		this.store.userId = user.id;
+		this.store.token = token;
+		// the sockets handshake again with the customer's token
+		this.routers.reconnectAll();
 
 		if (this.store.backToDetails) {
 			this.goToDetailsPage();

@@ -1,7 +1,6 @@
 import Logger from 'bunyan';
-import { inject, injectable, LazyServiceIdentifer } from 'inversify';
-import moment from 'moment';
-import Bluebird from 'bluebird';
+import { inject, injectable, LazyServiceIdentifier } from 'inversify';
+import { startOfDay } from 'date-fns';
 import { createEverLogger } from '../../helpers/Log';
 import OrderProduct from '@modules/server.common/entities/OrderProduct';
 import Order from '@modules/server.common/entities/Order';
@@ -9,9 +8,21 @@ import Product from '@modules/server.common/entities/Product';
 import { WarehousesService } from './WarehousesService';
 import { ProductsService } from '../products';
 import { OrdersService } from '../orders';
+import {
+	assertOrderCanBeCancelled,
+	assertOrderProductsCanChange,
+	productsCanChangeOrderFilter,
+} from '../orders/orderStatusTransitions';
 import { IOrderProductCreateObject } from '@modules/server.common/interfaces/IOrderProduct';
 import IOrder from '@modules/server.common/interfaces/IOrder';
 import { WarehousesProductsService } from './WarehousesProductsService';
+import { assertValidOrderProductCount } from './orderProductCount';
+import {
+	increaseOrderSoldCounts,
+	OrderStockLine,
+	putOrderStockBack,
+	takeOrderStock,
+} from './orderStock';
 import IWarehouseOrdersRouter, {
 	IOrderCreateInput,
 } from '@modules/server.common/routers/IWarehouseOrdersRouter';
@@ -27,7 +38,8 @@ import {
 	map,
 } from 'rxjs/operators';
 import { ExistenceEvent, ExistenceEventType } from '@pyro/db-server';
-import { concat, of, Observable } from 'rxjs';
+import { concat, of, Observable, throwError } from 'rxjs';
+import { assertOwnStore } from '../../helpers/storeCustomer';
 import Warehouse, {
 	WithFullProducts,
 } from '@modules/server.common/entities/Warehouse';
@@ -37,6 +49,11 @@ import OrderWarehouseStatus from '@modules/server.common/enums/OrderWarehouseSta
 import OrderCarrierStatus from '@modules/server.common/enums/OrderCarrierStatus';
 import DeliveryType from '@modules/server.common/enums/DeliveryType';
 import User from '@modules/server.common/entities/User';
+import {
+	assertMayCreateOrder,
+	assertOrderAccess,
+	ORDER_PARTIES,
+} from '../../helpers/orderAccess';
 
 /**
  * Warehouses Orders Service
@@ -55,15 +72,15 @@ export class WarehousesOrdersService
 	});
 
 	constructor(
-		@inject(new LazyServiceIdentifer(() => WarehousesService))
+		@inject(new LazyServiceIdentifier(() => WarehousesService))
 		protected warehousesService: WarehousesService,
-		@inject(new LazyServiceIdentifer(() => ProductsService))
+		@inject(new LazyServiceIdentifier(() => ProductsService))
 		protected productsService: ProductsService,
-		@inject(new LazyServiceIdentifer(() => WarehousesProductsService))
+		@inject(new LazyServiceIdentifier(() => WarehousesProductsService))
 		protected warehousesProductsService: WarehousesProductsService,
-		@inject(new LazyServiceIdentifer(() => OrdersService))
+		@inject(new LazyServiceIdentifier(() => OrdersService))
 		protected ordersService: OrdersService,
-		@inject(new LazyServiceIdentifer(() => UsersService))
+		@inject(new LazyServiceIdentifier(() => UsersService))
 		protected usersService: UsersService
 	) {}
 
@@ -123,6 +140,14 @@ export class WarehousesOrdersService
 			order?: boolean;
 		} = {}
 	): Observable<Order[]> {
+		// a store login lists its own store's orders (and their customers)
+		// only (T-3096); checked now, in the context of the call
+		try {
+			assertOwnStore(warehouseId);
+		} catch (error) {
+			return throwError(() => error);
+		}
+
 		return concat(of(null), this.getExistence(warehouseId)).pipe(
 			map(async (res) => {
 				await this.warehousesService.throwIfNotExists(warehouseId);
@@ -160,7 +185,7 @@ export class WarehousesOrdersService
 			warehouse: warehouseId,
 			isDeleted: { $eq: false },
 			_createdAt: {
-				$gte: (<any>moment)().startOf('day').toDate(),
+				$gte: startOfDay(new Date()),
 			},
 		})
 			.select('orderNumber')
@@ -200,6 +225,10 @@ export class WarehousesOrdersService
 		waitForCompletion,
 		options,
 	}: IOrderCreateInput): Promise<Order> {
+		// a customer login orders for itself, a store login at its own store for
+		// its customers, a carrier login not at all (admins for any, T-3089)
+		await assertMayCreateOrder(userId, warehouseId);
+
 		if (!options) {
 			options = {};
 		}
@@ -229,22 +258,35 @@ export class WarehousesOrdersService
 			warehouseProducts
 		);
 
-		// TODO next should be in the single transaction!
-		// (i.e. create order and decrease product availability in the warehouse)
-		// http://mongoosejs.com/docs/transactions.html
+		// Check stock before the order is saved, so a short line leaves no
+		// order behind and takes no stock from the other lines.
+		this._assertStockAvailable(products, warehouseProducts);
 
-		const order = await this.ordersService.create({
-			user,
-			products: orderProducts,
-			warehouse: warehouseId,
-			orderNumber: await this.getNextOrderNumber(warehouseId),
-			orderType,
-			waitForCompletion: !!waitForCompletion,
-			...(options.autoConfirm ? { isConfirmed: true } : {}),
-		});
+		// The stock may still run out between the check above and the write
+		// (two customers ordering the last items at once). The database runs
+		// without a replica set, so there are no transactions: take the
+		// stock first, and save the order only once every line has it. A
+		// refused line or a failed save puts the stock back.
+		await this._takeStock(orderProducts, warehouseId);
 
-		// we do all remove operations and notify about warehouse orders change after we remove products from warehouse
-		await this._updateProductCount(order, warehouseId);
+		let order: Order;
+
+		try {
+			order = await this.ordersService.create({
+				user,
+				products: orderProducts,
+				warehouse: warehouseId,
+				orderNumber: await this.getNextOrderNumber(warehouseId),
+				orderType,
+				waitForCompletion: !!waitForCompletion,
+				...(options.autoConfirm ? { isConfirmed: true } : {}),
+			});
+		} catch (err) {
+			await this._putStockBack(orderProducts, warehouseId);
+			throw err;
+		}
+
+		await this._increaseSoldCount(orderProducts, warehouseId);
 
 		return order;
 	}
@@ -258,6 +300,13 @@ export class WarehousesOrdersService
 	 */
 	@asyncListener()
 	async userComplete(orderId): Promise<Order> {
+		// the customer of the order, its store and admins (T-3089); `get` gives
+		// a login that is none of them the answer of an order that is not there
+		assertOrderAccess(
+			await this.ordersService.get(orderId).pipe(first()).toPromise(),
+			ORDER_PARTIES
+		);
+
 		const order = await this.ordersService.update(orderId, {
 			waitForCompletion: false,
 		});
@@ -282,6 +331,10 @@ export class WarehousesOrdersService
 			.pipe(first())
 			.toPromise();
 
+		// the customer of the order, its store and admins (T-3089), before the
+		// order's own details are compared with the arguments below
+		assertOrderAccess(existedOrder, ORDER_PARTIES);
+
 		if (existedOrder.warehouseId !== warehouseId) {
 			throw new Error(
 				`The order is not used by warehouse with Id ${warehouseId}`
@@ -291,6 +344,11 @@ export class WarehousesOrdersService
 		if (existedOrder.user.id !== userId) {
 			throw new Error(`The order is not used by user with Id ${userId}`);
 		}
+
+		// A cancelled order already put its products back (cancel() never
+		// restocks it again), and a handed-over one left the store: lines
+		// added to them would take stock that never comes back.
+		assertOrderProductsCanChange(existedOrder);
 
 		const user = await this._getUser(userId);
 		const warehouse = await this._getWarehouse(warehouseId);
@@ -307,14 +365,38 @@ export class WarehousesOrdersService
 			warehouseProducts
 		);
 
-		const newProducts = [...existedOrder.products, ...orderProducts];
+		// Check stock before the order is saved, so a failed add leaves both
+		// the order and the stock as they were.
+		this._assertStockAvailable(products, warehouseProducts);
 
-		const order = await this.ordersService.update(orderId, {
-			products: newProducts,
-		});
+		// Only the newly added products must leave stock: the products that
+		// were already in the order were counted when the order was created.
+		// As in create(): take their stock first, then save the order.
+		await this._takeStock(orderProducts, warehouseId);
 
-		// TODO investigate why bellow function throw error when adding new product
-		await this._updateProductCount(order, warehouseId);
+		let order: Order | null;
+
+		try {
+			// One conditional write that appends only the new lines: a
+			// concurrent add keeps its lines, and a cancel or a hand-over
+			// that landed after the check above makes it match nothing.
+			order = await this.ordersService.updateOne(
+				{ _id: orderId, ...productsCanChangeOrderFilter },
+				{ $push: { products: { $each: orderProducts } } }
+			);
+		} catch (err) {
+			await this._putStockBack(orderProducts, warehouseId);
+			throw err;
+		}
+
+		if (order == null) {
+			await this._putStockBack(orderProducts, warehouseId);
+			throw new Error(
+				`Order ${orderId} was cancelled or handed over while products were added, so its products can not change!`
+			);
+		}
+
+		await this._increaseSoldCount(orderProducts, warehouseId);
 
 		return order;
 	}
@@ -336,6 +418,10 @@ export class WarehousesOrdersService
 		productId: string,
 		orderType?: DeliveryType
 	): Promise<Order> {
+		// before the existence checks below: they would tell a login whether a
+		// customer, store or product id exists (create() checks again)
+		await assertMayCreateOrder(userId, warehouseId);
+
 		await this.usersService.throwIfNotExists(userId);
 		await this.warehousesService.throwIfNotExists(warehouseId);
 		await this.productsService.throwIfNotExists(productId);
@@ -370,6 +456,10 @@ export class WarehousesOrdersService
 			.pipe(first())
 			.toPromise();
 
+		// the customer of the order, its store and admins (T-3089): `get` also
+		// lets the assigned carrier read it, which may not cancel it
+		assertOrderAccess(order, ORDER_PARTIES);
+
 		if (order == null) {
 			throw new Error(
 				`There is no order with the id ${orderId} to cancel`
@@ -377,12 +467,36 @@ export class WarehousesOrdersService
 		}
 
 		if (order.isCancelled) {
+			// A second cancel (double tap, two devices) gets the order back, not undefined
 			this.log.warn(`Order with id ${orderId} is already cancelled!`);
-			return;
+			return order;
 		}
 
-		// canceling order
-		order = await this.ordersService.cancel(orderId);
+		// A delivered order must not be cancelled: its products would go back into stock
+		assertOrderCanBeCancelled(order);
+
+		// canceling order: a conditional write, so of two cancels at once only one restocks
+		const cancelled = await this.ordersService.cancel(orderId);
+
+		if (cancelled == null) {
+			// Another cancel wrote the order first and puts the products back itself
+			this.log.warn(`Order with id ${orderId} is already cancelled!`);
+			return this.ordersService.get(orderId).pipe(first()).toPromise();
+		}
+
+		order = cancelled;
+
+		// Stripe may have charged the card of an order that stayed unpaid,
+		// e.g. when the answer to payWithStripe was lost: refund that charge
+		// now, before the restock below can fail. It never fails the cancel.
+		try {
+			await this.ordersService.refundLostStripeCharges(order);
+		} catch (err) {
+			this.log.error(
+				{ orderId, err },
+				'Order cancel could not refund the lost Stripe charges of the order'
+			);
+		}
 
 		if (order.isConfirmed) {
 			// TODO: return payment back and cancel shipping
@@ -412,9 +526,7 @@ export class WarehousesOrdersService
 		);
 
 		// revert order sold count
-		await (<any>Bluebird).map(
-			order.products,
-			async (orderProduct: OrderProduct) => {
+		await Promise.all(order.products.map(async (orderProduct: OrderProduct) => {
 				const productId = orderProduct.product.id;
 
 				await this.warehousesProductsService.decreaseSoldCount(
@@ -423,7 +535,7 @@ export class WarehousesOrdersService
 					orderProduct.count
 				);
 			}
-		);
+		));
 
 		this.log.info(
 			{
@@ -450,6 +562,9 @@ export class WarehousesOrdersService
 		pagingOptions: IPagingOptions,
 		status: string
 	) {
+		// a store login lists its own store's orders only (T-3096)
+		assertOwnStore(storeId);
+
 		const sortObj = {};
 
 		const findObj = getStoreOrdersFingObj(storeId, status);
@@ -542,6 +657,10 @@ export class WarehousesOrdersService
 			throw new Error(`There is no user with the id ${userId}`);
 		}
 
+		if (user.isBanned) {
+			throw new Error(`Customer ${userId} is banned`);
+		}
+
 		return user;
 	}
 
@@ -573,6 +692,9 @@ export class WarehousesOrdersService
 						`WarehouseOrdersService got call to create(userId, orderProducts) - But there is no product with the id ${args.productId}!`
 					);
 				}
+
+				assertValidOrderProductCount(args.count, args.productId);
+
 				return {
 					count: args.count,
 					comment: args.comment,
@@ -590,44 +712,82 @@ export class WarehousesOrdersService
 		);
 	}
 
-	private async _updateProductCount(order, warehouseId) {
-		await (<any>Bluebird).map(
-			order.products,
-			async (orderProduct: OrderProduct) => {
-				const productId = orderProduct.product.id;
+	/**
+	 * Throws when the store does not hold enough stock for the requested
+	 * products. Quantities asked for the same product on several lines are
+	 * added up first.
+	 */
+	private _assertStockAvailable(
+		products: { productId: string; count: number }[],
+		warehouseProducts: _.Dictionary<{ count: number }>
+	): void {
+		const requested = new Map<string, number>();
 
-				this.log.info(
-					{
-						warehouseId,
-						productId,
-						count: orderProduct.count,
-					},
-					'Order create remove products call'
-				);
+		// Iterate like _getOrderProducts() does, so both accept the same input.
+		_.forEach(products, ({ productId, count }) => {
+			requested.set(productId, (requested.get(productId) || 0) + count);
+		});
 
-				await this.warehousesProductsService.decreaseCount(
-					warehouseId,
-					productId, // what product availability should be decreased
-					orderProduct.count // how many to remove
-				);
-
-				await this.warehousesProductsService.increaseSoldCount(
-					warehouseId,
-					productId,
-					orderProduct.count
-				);
-
-				this.log.info(
-					{
-						warehouseId,
-						productId,
-						count: orderProduct.count,
-					},
-					'Order create remove products call succeed'
+		requested.forEach((count, productId) => {
+			if (warehouseProducts[productId].count < count) {
+				throw new Error(
+					`Request to remove more products than available for the product with the id ${productId}`
 				);
 			}
+		});
+	}
+
+	/** See takeOrderStock() (orderStock.ts). */
+	private _takeStock(
+		orderProducts: IOrderProductCreateObject[],
+		warehouseId: string
+	): Promise<void> {
+		return takeOrderStock(
+			this.warehousesProductsService,
+			this.log,
+			warehouseId,
+			orderStockLines(orderProducts)
 		);
 	}
+
+	/** See putOrderStockBack() (orderStock.ts). */
+	private _putStockBack(
+		orderProducts: IOrderProductCreateObject[],
+		warehouseId: string
+	): Promise<void> {
+		return putOrderStockBack(
+			this.warehousesProductsService,
+			this.log,
+			warehouseId,
+			orderStockLines(orderProducts)
+		);
+	}
+
+	/** See increaseOrderSoldCounts() (orderStock.ts): it never throws. */
+	private _increaseSoldCount(
+		orderProducts: IOrderProductCreateObject[],
+		warehouseId: string
+	): Promise<void> {
+		return increaseOrderSoldCounts(
+			this.warehousesProductsService,
+			this.log,
+			warehouseId,
+			orderStockLines(orderProducts)
+		);
+	}
+}
+
+/**
+ * The stock the order lines take. _getOrderProducts() puts the store's
+ * populated Product entity on each line.
+ */
+function orderStockLines(
+	orderProducts: IOrderProductCreateObject[]
+): OrderStockLine[] {
+	return orderProducts.map((orderProduct) => ({
+		productId: (orderProduct.product as Product).id,
+		count: orderProduct.count,
+	}));
 }
 
 export function getStoreOrdersFingObj(storeId: string, status: string) {
