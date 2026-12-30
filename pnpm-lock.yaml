@@ -590,7 +590,7 @@ importers:
         version: 4.18.1
       mongoose:
         specifier: ^9.13.1
-        version: 9.13.1(socks@2.8.11)
+        version: 9.13.5(socks@2.8.11)
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -817,7 +817,7 @@ importers:
         version: 7.9.1(socks@2.8.11)
       mongoose:
         specifier: ^9.13.1
-        version: 9.13.1(socks@2.8.11)
+        version: 9.13.5(socks@2.8.11)
       morgan:
         specifier: ^1.12.1
         version: 1.12.1(supports-color@8.1.1)
@@ -11746,8 +11746,8 @@ packages:
       socks:
         optional: true
 
-  mongoose@9.13.1:
-    resolution: {integrity: sha512-P2rNBaSgGIYDrAQtN/4xmsSMFy00UKhWED5pTuhpSzknopozrtdgRu9KFrZZmxpFX7Z4f2Jl5nFoo8iHVBzE/A==}
+  mongoose@9.13.5:
+    resolution: {integrity: sha512-+ZuNeMomvOm5A2SkvHZMzk5nllyw9TCT3bcdzeZFkxOBVJGtKgfHQk5aEuRaYcaB4YMKTwFpaPOCrWFiD9f9xg==}
     engines: {node: '>=20.19.0'}
 
   morgan@1.12.1:
@@ -27508,7 +27508,7 @@ snapshots:
     optionalDependencies:
       socks: 2.8.11
 
-  mongoose@9.13.1(socks@2.8.11):
+  mongoose@9.13.5(socks@2.8.11):
     dependencies:
       '@standard-schema/spec': 1.1.0
       kareem: 3.4.1
