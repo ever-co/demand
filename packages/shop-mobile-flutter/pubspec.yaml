@@ -67,9 +67,13 @@ flutter:
   assets:
     - assets/imgs/
 
+  licenses:
+    - assets/fonts/Montserrat-OFL.txt
+
   fonts:
+    # Montserrat under the family name the app already had, so a style that asks for it keeps working.
     - family: PlutoHeavyItalic
       fonts:
-        - asset: assets/fonts/PlutoHeavyItalic.ttf
+        - asset: assets/fonts/Montserrat-ExtraBoldItalic.ttf
           style: italic
           weight: 700
