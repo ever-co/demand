@@ -9,7 +9,7 @@ Files and folders that state their own license (for example fonts, icons and cod
 
 Some folders hold files from other projects. They are not part of this license grant; each keeps the terms of its source:
 - packages/admin-web-angular/src/assets/skins/lightgray/ is the "lightgray" skin of TinyMCE 4, under the GNU Lesser General Public License, version 2.1 (LGPL-2.1).
-- packages/admin-web-angular/src/assets/lib/hljs/ holds the styles of highlight.js, under the BSD 3-Clause License (see the LICENSE file there).
+- packages/admin-web-angular/src/assets/lib/hljs/ holds highlight.js, under the BSD 3-Clause License (see the LICENSE file there). A style file that names another license keeps it.
 - The font files under packages/shop-mobile-expo/src/assets/fonts/, packages/shop-mobile-ionic/src/assets/fonts/ and packages/shop-mobile-flutter/assets/fonts/ come from their font authors.
 - packages/admin-web-angular/src/assets/map/world.json is map data from another source.
 
