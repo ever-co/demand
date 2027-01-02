@@ -215,7 +215,7 @@ According to [cloc](https://github.com/AlDanial/cloc) project, Ever Platform tod
 
 Ever® Demand™ Platform follows good security practices, but 100% security cannot be guaranteed in any software!
 Ever® Demand™ Platform is provided AS IS without any warranty. Use at your own risk!
-See more details in the [LICENSE.md](LICENSE.md).
+See more details in the [LICENSE](LICENSE).
 
 In a production setup, all client-side to server-side (backend, APIs) communications should be encrypted using HTTPS/WSS/SSL (REST APIs, GraphQL endpoint, Socket.io WebSockets, etc.).
 
@@ -223,17 +223,11 @@ If you discover any issue regarding security, please disclose the information re
 
 ## 🛡️ License
 
-We support the open-source community. If you're building awesome non-profit/open-source projects, we're happy to help and will provide (subject to [acceptance criteria](https://github.com/ever-co/demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects)) Ever Demand Enterprise edition license and free hosting option! Feel free to contact us at <mailto:ever@ever.co> to make a request. More details are explained in our [Wiki](https://github.com/ever-co/demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects).
+Ever® Demand™ Platform is open source under the [Apache License, Version 2.0](LICENSE). Copyright © 2016-present, Ever Co. LTD (see [NOTICE](NOTICE)).
 
-This software is available under the following licenses:
+You may use, change and distribute it, in open-source and in closed-source products, under the terms of that license. When you host it yourself, its members and companies are unlimited. Please see [LICENSES.md](LICENSES.md) for more information.
 
--   [Ever® Demand™ Platform Community Edition](https://github.com/ever-co/demand/blob/master/LICENSE.md#ever-platform-community-edition-license)
--   [Ever® Demand™ Platform Small Business](https://github.com/ever-co/demand/blob/master/LICENSE.md#ever-platform-small-business-license)
--   [Ever® Demand™ Platform Enterprise](https://github.com/ever-co/demand/blob/master/LICENSE.md#ever-platform-enterprise-license)
-
-#### The default Ever® Demand™ Platform license, without a valid Ever® Demand™ Platform Enterprise or Ever® Demand™ Platform Small Business License agreement, is the Ever® Demand™ Platform Community Edition License.
-
-#### Please see [LICENSE.md](LICENSE.md) for more information on licenses. You can also [compare our offering](https://ever.co/compare-ever/#compare).
+We support the open-source community. If you're building awesome non-profit/open-source projects, we're happy to help with a free hosting option (subject to [acceptance criteria](https://github.com/ever-co/demand/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects)). Feel free to contact us at <mailto:ever@ever.co> to make a request.
 
 [![FOSSA Status](https://app.fossa.io/api/projects/git%2Bgithub.com%2Fever-co%2Fever.svg?type=large)](https://app.fossa.io/projects/git%2Bgithub.com%2Fever-co%2Fever?ref=badge_large)
 
@@ -273,7 +267,7 @@ You can also view a full list of our [contributors tracked by Github](https://gi
 
 ## ©️ Copyright
 
-#### Copyright © 2016-present, Ever Co. LTD. All rights reserved.
+#### Copyright © 2016-present, Ever Co. LTD.
 
 ---
 

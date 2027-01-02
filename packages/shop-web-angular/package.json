@@ -2,7 +2,7 @@
 	"name": "@ever-platform/shop-web-angular",
 	"version": "0.5.0",
 	"description": "Ever Demand Web Shop",
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://ever.co",
 	"repository": {
 		"type": "git",

@@ -1,34 +1,27 @@
 # License
 
-Copyright © 2016-present, Ever Co. LTD. All rights reserved.
+Copyright © 2016-present, Ever Co. LTD.
 
-This software is available under different licenses
+This package is part of Ever® Demand™ Platform. It is open source under the
+[Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0). See
+the [LICENSE](https://github.com/ever-co/demand/blob/develop/LICENSE) and
+[NOTICE](https://github.com/ever-co/demand/blob/develop/NOTICE) files in the
+root of the repository.
 
-### _Ever Platform Community Edition_ License for Carrier Mobile App
+- You may use, copy, change and distribute the software for any purpose, in
+  open-source and in closed-source products.
+- When you distribute it, include a copy of the license, keep the copyright and
+  license notices and what the NOTICE file says, and mark the files you changed.
 
-If you decide to choose the Ever Platform Community Edition License for Carrier Mobile App, you must comply with the following terms:
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE.
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License, version 3,
-as published by the Free Software Foundation.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
-
-[GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.txt)
-
-### _Ever Platform Enterprise_ License
-
-Alternatively, commercial versions of the software must be used in accordance with the terms and conditions of separate written agreement between you and Ever Co. LTD.
-
-For more information about Ever Platform Enterprise License please contact <mailto:ever@ever.co>.
-
-#### The default Ever Platform license, without a valid Ever Platform Enterprise License agreement, is the Ever Platform Community Edition License.
+Versions of this software released before 1 January 2027 were published under
+the GNU Affero General Public License, version 3 (AGPL-3.0) or, for the parts
+that said so, the GNU General Public License, version 3 (GPL-3.0) or the MIT
+License. They stay available under that license. A separate written license
+agreement with us stays valid.
 
 ## Credits
 
