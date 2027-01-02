@@ -96,9 +96,6 @@ describe('plans', () => {
 		expect(planLookupKey('small_business', 'annual')).toBe(
 			'ever_demand_cloud_small_business_annual',
 		);
-		expect(seatLookupKey('enterprise', 'monthly')).toBe(
-			'ever_seat_demand_cloud_enterprise_monthly',
-		);
 		expect(
 			parsePlanLookupKey('ever_demand_cloud_enterprise_monthly'),
 		).toEqual({
@@ -109,11 +106,33 @@ describe('plans', () => {
 			parsePlanLookupKey('ever_works_cloud_enterprise_monthly'),
 		).toBeNull();
 		expect(parsePlanLookupKey(null)).toBeNull();
+	});
+
+	it.each([
+		[
+			'small_business',
+			'monthly',
+			'seat_ever_demand_cloud_small_business_monthly',
+		],
+		[
+			'small_business',
+			'annual',
+			'seat_ever_demand_cloud_small_business_annual',
+		],
+		['enterprise', 'monthly', 'seat_ever_demand_cloud_enterprise_monthly'],
+		['enterprise', 'annual', 'seat_ever_demand_cloud_enterprise_annual'],
+	] as const)(
+		'finds the additional member price of %s %s under the key of the price list',
+		(plan, interval, key) => {
+			expect(seatLookupKey(plan, interval)).toBe(key);
+			expect(isSeatLookupKey(key)).toBe(true);
+			expect(parsePlanLookupKey(key)).toBeNull();
+		},
+	);
+
+	it('takes no price of another product for additional members', () => {
 		expect(
-			isSeatLookupKey('ever_seat_demand_cloud_small_business_annual'),
-		).toBe(true);
-		expect(
-			isSeatLookupKey('ever_seat_gauzy_cloud_small_business_annual'),
+			isSeatLookupKey('seat_ever_gauzy_cloud_small_business_annual'),
 		).toBe(false);
 	});
 

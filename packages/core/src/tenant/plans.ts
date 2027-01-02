@@ -74,18 +74,18 @@ export function planLookupKey(
 	return `ever_demand_cloud_${plan}_${interval}`;
 }
 
-/** Stripe lookup key of the per-member add-on price. */
+/** Stripe lookup key of the per-member add-on price: the plan's key behind `seat_`. */
 export function seatLookupKey(
 	plan: TenantPlan,
 	interval: BillingInterval,
 ): string {
-	return `ever_seat_demand_cloud_${plan}_${interval}`;
+	return `seat_${planLookupKey(plan, interval)}`;
 }
 
 const PLAN_KEY =
 	/^ever_demand_cloud_(starter|small_business|enterprise)_(monthly|annual)$/;
 const SEAT_KEY =
-	/^ever_seat_demand_cloud_(?:starter|small_business|enterprise)_(?:monthly|annual)$/;
+	/^seat_ever_demand_cloud_(?:starter|small_business|enterprise)_(?:monthly|annual)$/;
 
 export function parsePlanLookupKey(
 	key: string | null | undefined,
