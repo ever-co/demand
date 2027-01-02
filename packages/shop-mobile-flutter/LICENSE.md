@@ -5,7 +5,7 @@ Copyright © 2016-present, Ever Co. LTD.
 This package is part of Ever® Demand™ Platform. It is open source under the [Apache License, Version 2.0](../../LICENSE). See the [LICENSE](../../LICENSE) and [NOTICE](../../NOTICE) files in the root of the repository.
 
 -   You may use, copy, change and distribute the software for any purpose, in open-source and in closed-source products.
--   When you distribute it, include a copy of the license, keep the copyright and license notices and the NOTICE file, and state which files you changed.
+-   When you distribute it, include a copy of the license, keep the copyright and license notices and what the NOTICE file says, and mark the files you changed.
 
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
