@@ -131,7 +131,7 @@ The owner's rule: plans are priced by **members and usage, never by features**. 
 
 - **Checkout:** `POST /billing/checkout` takes `{ plan, interval, extraMembers }` and creates a Checkout Session.
   `mode: subscription`, prices found by the existing lookup keys `ever_demand_cloud_<tier>_<interval>`, an optional
-  seat line item `ever_seat_demand_cloud_<tier>_<interval>`, `trial_period_days: 90` on paid plans,
+  seat line item `seat_ever_demand_cloud_<tier>_<interval>`, `trial_period_days: 90` on paid plans,
   `client_reference_id = tenantId`, and `automatic_tax` as on ever.co.
 - **Customer portal:** `POST /billing/portal` opens a portal session for the tenant's `stripeCustomerId`.
 - **Webhooks:** `POST /billing/webhook`, raw body, signature checked with `STRIPE_BILLING_WEBHOOK_SECRET`.
