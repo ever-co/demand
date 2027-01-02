@@ -2,7 +2,7 @@
 	"name": "@ever-platform/shop-mobile-expo",
 	"version": "0.6.0",
 	"description": "Ever Demand customer shop app built with Expo (React Native, iOS / Android / web)",
-	"license": "GPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://ever.co/",
 	"repository": {
 		"type": "git",

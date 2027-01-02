@@ -2,7 +2,7 @@
 	"name": "ever-demand",
 	"version": "0.5.0",
 	"description": "Ever Demand - Open-Source Commerce Platform for On-Demand Economy and Digital Marketplaces",
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://ever.co",
 	"repository": {
 		"type": "git",

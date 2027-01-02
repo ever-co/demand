@@ -1,7 +1,7 @@
 {
 	"name": "@ever-platform/core",
 	"description": "Ever Demand Platform Headless Framework Core",
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"version": "0.5.0",
 	"homepage": "https://ever.co",
 	"repository": {
