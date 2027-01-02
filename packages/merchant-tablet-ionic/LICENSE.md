@@ -8,7 +8,8 @@ the [LICENSE](https://github.com/ever-co/demand/blob/develop/LICENSE) and
 [NOTICE](https://github.com/ever-co/demand/blob/develop/NOTICE) files in the
 root of the repository.
 
-- You may use, copy, change and distribute the software for any purpose, in open-source and in closed-source products.
+- You may use, copy, change and distribute the software for any purpose, in
+  open-source and in closed-source products.
 - When you distribute it, include a copy of the license, keep the copyright and
   license notices and what the NOTICE file says, and mark the files you changed.
 
