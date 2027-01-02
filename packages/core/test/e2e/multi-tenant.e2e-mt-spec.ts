@@ -1016,7 +1016,7 @@ describe('multi-tenant isolation', () => {
 										price: {
 											lookup_key: lookupKey.replace(
 												'ever_demand_cloud_',
-												'ever_seat_demand_cloud_',
+												'seat_ever_demand_cloud_',
 											),
 										},
 										quantity: seats,
